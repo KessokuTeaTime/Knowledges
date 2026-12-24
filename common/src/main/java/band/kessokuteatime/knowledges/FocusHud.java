@@ -110,17 +110,17 @@ public final class FocusHud {
 		int x = graphics.guiWidth() / 2;
 		int y = graphics.guiHeight() / 2;
 		var pose = new Matrix3x2f(graphics.pose());
-		var bounds = new ScreenRectangle(x - 19, y - 19, 38, 38).transformMaxBounds(pose);
+		var bounds = new ScreenRectangle(x - 25, y - 19, 50, 38).transformMaxBounds(pose);
 		((GraphicsAccess) graphics).knowledges$state().addGuiElement(new FocusRing(
 				pose, x, y, motion.radius(), color, motion.finishing() ? 1 : Math.clamp(fraction, 0F, 1F),
-				motion.closure(), motion.opacity(), living, cooldown, bounds));
+				motion.closure(), motion.opacity(), living, cooldown, ReticleStyle.current(), bounds));
 	}
 
 	private void drawName(GuiGraphicsExtractor graphics, Component name) {
 		var font = Minecraft.getInstance().font;
 		int width = Math.min(180, graphics.guiWidth() - 16);
 		int x = graphics.guiWidth() / 2;
-		int y = graphics.guiHeight() / 2 - 27;
+		int y = graphics.guiHeight() / 2 - (ReticleStyle.current() == ReticleStyle.PIXEL ? 30 : 27);
 		int tint = ARGB.color(motion.label(), 0xFFFFFF);
 		if (font.width(name) <= width) {
 			graphics.centeredText(font, name, x, y, tint);

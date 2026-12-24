@@ -16,6 +16,9 @@
   "license": "GPL-3.0-only",
   "icon": "assets/knowledges/icon.png",
   "environment": "client",
+  "entrypoints": {
+    "client": ["band.kessokuteatime.knowledges.fabric.KnowledgesClient"]
+  },
   "mixins": [
     "knowledges.mixins.json"
   ],
