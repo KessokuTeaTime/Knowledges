@@ -2,65 +2,13 @@
 
 # Knowledges
 
-**Knowledges** makes inspecting game information such as blocks, entities and armor durabilities easier and more elegent than ever. **Knowledges** provides fully extensionable component and data api that can be easily added through your mod's entrypoints.
+Knowledges shows block and entity information around the crosshair. This branch is a client-side preview for Minecraft 26.3 on Fabric and NeoForge. It does not require Equator.
 
-By default, **Knowledges** provides 6 components:
+- Look at a block or entity to reveal its name. The arcs show mining progress or health.
+- Sneak to inspect fluids, block coordinates or the distance to an entity. Server restrictions on coordinates still apply.
+- Equipped armor and durability appear at the bottom right.
 
-- **Crosshair**  
-  <sup>Displays an oval around the crosshair when focusing something, also for displaying progressed information like **block breaking progress** and **entity health.**</sup>
-- **Info**  
-  <sup>Displays informational texts.</sup>
-  - **Block Info**  
-    <sup>Displays block information near the crosshair, including **block name** and **block breaking progress.**</sup>
-  - **Entity Info**  
-    <sup>Displays entity information near the crosshair, including **entity name,** **entity type *through color*** and **entity health.**</sup>
-  - **Fluid Info**  
-    <sup>Displays fluid information near the crosshair, including **fluid volume.**</sup>
-- **Armor Durability**  
-  <sup>Displays **armor durability *through color*** at the bottom right of the screen.</sup>
-
-...and countless data.
-
-**Knowledges** works well with **Mod Menu** and **Cloth Config API,** so you can easily configure the above by installing the two mods.
-
-## Screenshots
-
-<blockquote>
-  <details>
-    <summary>
-      Breaking an Oak Log with Minimum UI Enabled
-    </summary>
-    <img src="https://github.com/KessokuTeaTime/Knowledges/blob/artwork/content/oak_log.png?raw=true">
-  </details>
-  
-  <details>
-    <summary>
-      Fighting a Zombie, Wearing Armor
-    </summary>
-    <img src="https://github.com/KessokuTeaTime/Knowledges/blob/artwork/content/zombie.png?raw=true">
-  </details>
-  
-  <details>
-    <summary>
-      Inspecting Day Time through a Clock in an Item Frame
-    </summary>
-    <img src="https://github.com/KessokuTeaTime/Knowledges/blob/artwork/content/clock.png?raw=true">
-  </details>
-  
-  <details>
-    <summary>
-      Playing with a Note Block
-    </summary>
-    <img src="https://github.com/KessokuTeaTime/Knowledges/blob/artwork/content/note_block.png?raw=true">
-  </details>
-  
-  <details>
-    <summary>
-      Configuring Knowledges through Mod Menu
-    </summary>
-    <img src="https://github.com/KessokuTeaTime/Knowledges/blob/artwork/content/config_screen.png?raw=true">
-  </details>
-</blockquote>
+The [1.20.2 branch](https://github.com/KessokuTeaTime/Knowledges/tree/fabric/1.20.2) retains the previous configuration screen and extension API. They are not available in this preview.
 
 ## License
 

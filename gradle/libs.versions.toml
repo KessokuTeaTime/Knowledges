@@ -1,42 +1,39 @@
 [versions]
 maven-group = "band.kessokuteatime"
 archives-name = "knowledges"
-mod = "5.1.1"
-loader = "fabric"
+mod = "6.0.0-alpha.1"
 
-minecraft = "1.20.2"
-yarn = "1.20.2+build.4"
-fabric-loader = "0.15.10"
-fabric-api = "0.91.3+1.20.2"
-fabric-loom = "1.6-SNAPSHOT"
-modpublisher = "2.1.0"
+minecraft = "26.3"
+supported-minecraft = "26.3"
+java = "25"
 
-cloth-config = "12.0.109"
-modmenu = "8.0.0-beta.2"
-equator = "2.6.4-mc1.20"
+architectury-plugin = "3.5.171"
+architectury-loom = "1.17.491"
+shadow = "9.6.0"
+modpublisher = "2.2.1"
 
-# id
+fabric-loader = "0.20.1"
+fabric-api = "0.170.0+26.3"
+fabric-minecraft-range = "~26.3"
+javafml = "12"
+neoforge = "26.3.0.76"
+neoforge-range = "[26.3.0.76,)"
+neoforge-minecraft-range = "[26.3,26.4)"
+
 id-modrinth = "kdZNMv3G"
 id-curseforge = "998434"
 
-# display
 display-name = "Knowledges"
-display-loader = "Fabric"
-display-version = "1.20.2+"
 
 [libraries]
 minecraft = { group = "com.mojang", name = "minecraft", version.ref = "minecraft" }
-yarn = { group = "net.fabricmc", name = "yarn", version.ref = "yarn" }
 fabric-loader = { group = "net.fabricmc", name = "fabric-loader", version.ref = "fabric-loader" }
 fabric-api = { group = "net.fabricmc.fabric-api", name = "fabric-api", version.ref = "fabric-api" }
-
-cloth-config = { group = "me.shedaniel.cloth", name = "cloth-config-fabric", version.ref = "cloth-config" }
-modmenu = { group = "com.terraformersmc", name = "modmenu", version.ref = "modmenu" }
-equator = { group = "com.github.KrLite.Equator-v2", name = "build", version.ref = "equator" }
+neoforge = { group = "net.neoforged", name = "neoforge", version.ref = "neoforge" }
 
 [plugins]
-fabric-loom = { id = "fabric-loom", version.ref = "fabric-loom" }
+architectury = { id = "architectury-plugin", version.ref = "architectury-plugin" }
+loom-remap = { id = "dev.architectury.loom", version.ref = "architectury-loom" }
+loom-no-remap = { id = "dev.architectury.loom-no-remap", version.ref = "architectury-loom" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 modpublisher = { id = "com.hypherionmc.modutils.modpublisher", version.ref = "modpublisher" }
-
-[bundles]
-fabric = ["fabric-loader", "fabric-api"]

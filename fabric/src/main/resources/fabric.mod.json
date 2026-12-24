@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "knowledges",
+  "version": "${version}",
+  "name": "${displayName}",
+  "description": "Inspect blocks and entities around the crosshair.",
+  "authors": [
+    "Kessoku Tea Time",
+    "KrLite"
+  ],
+  "contact": {
+    "homepage": "https://modrinth.com/mod/knowledges",
+    "sources": "https://github.com/KessokuTeaTime/Knowledges",
+    "issues": "https://github.com/KessokuTeaTime/Knowledges/issues"
+  },
+  "license": "GPL-3.0-only",
+  "icon": "assets/knowledges/icon.png",
+  "environment": "client",
+  "mixins": [
+    "knowledges.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabricLoaderVersion}",
+    "fabric-api": ">=${fabricApiVersion}",
+    "minecraft": "${fabricMinecraftVersionRange}",
+    "java": ">=${javaVersion}"
+  }
+}
