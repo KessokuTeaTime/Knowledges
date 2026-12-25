@@ -73,13 +73,15 @@ final class FocusReadout {
 	}
 
 	void draw(GuiGraphicsExtractor graphics, FocusMotion motion, Component name,
-	                 @Nullable String value, int accent, Icon badge, @Nullable String detail,
+	                 @Nullable String value, @Nullable String maximum, int accent, Icon badge, @Nullable String detail,
 	                 Icon timer, int armor, @Nullable String coordinates, ItemStack input) {
 		int x = (graphics.guiWidth() - 1) / 2;
 		int y = (graphics.guiHeight() - 1) / 2;
 		float label = motion.label();
 		float reveal = motion.details();
 		var style = ReticleStyle.current();
+		boolean adaptive = style == ReticleStyle.ADAPTIVE;
+		if (!adaptive && maximum != null) value += " / " + maximum;
 		boolean pixel = style == ReticleStyle.PIXEL;
 		boolean orbit = style == ReticleStyle.ORBIT;
 		if (!pixel && badge == Icon.HEART) badge = Icon.NONE;
@@ -90,12 +92,14 @@ final class FocusReadout {
 				: (HudFont.DIGITS.get() ? DIGITS : Style.EMPTY);
 		int limit = Math.min(180, orbit && !flanked ? graphics.guiWidth() - 16 : x - 31);
 		var title = fit(name, metrics, limit);
-		var status = value == null ? null : fit(value, metrics, limit - badge.advance());
+		int itemSize = adaptive ? 16 : 10;
+		int prefix = input.isEmpty() ? badge.advance() : itemSize + 2;
+		var status = value == null ? null : fit(value, metrics, limit - prefix);
+		var capacity = adaptive && maximum != null && reveal > 0 ? fit("/ " + maximum, metrics, limit) : null;
 		var defense = armor > 0 ? fit(Integer.toString(armor), metrics, limit) : null;
 		int extra = defense == null ? 0 : 6 + Icon.ARMOR.advance() + defense.width;
 		var info = detail == null ? null : fit(detail, metrics, limit - timer.advance() - extra);
 		var position = coordinates == null ? null : fit(coordinates, metrics, limit);
-		int prefix = input.isEmpty() ? badge.advance() : 12;
 		int statusWidth = width(status) + prefix;
 		int infoWidth = width(info) + timer.advance() + extra;
 		int ink = ARGB.color(label, 0xFFFFFF);
@@ -105,7 +109,7 @@ final class FocusReadout {
 		int titleX = x + 23;
 		int titleY = y - 4 - (info == null ? 0 : Math.round(6 * reveal));
 		int statusX = x - 23 - statusWidth;
-		int statusY = y - 4;
+		int statusY = capacity != null ? titleY : y - 4;
 		boolean inlineTool = pixel && tool && statusWidth + 6 + infoWidth <= limit;
 		int detailX = titleX;
 		int detailY = titleY + 12 - shift;
@@ -155,12 +159,18 @@ final class FocusReadout {
 			} else {
 				var pose = graphics.pose();
 				pose.pushMatrix();
-				pose.translate(statusX, statusY - 1);
-				pose.scale(10F / 16);
+				pose.translate(statusX, statusY + (8 - itemSize) / 2);
+				if (itemSize != 16) pose.scale(itemSize / 16F);
 				graphics.item(input, 0, 0);
 				pose.popMatrix();
 			}
-			status.draw(graphics, statusX + prefix - (tool ? 2 : 0), statusY - (tool ? 5 : 0), tint, motion.status, pixel ? 1 : orbit && !flanked ? 0 : -1);
+			status.draw(graphics, statusX + prefix - (tool ? 3 : 0), statusY - (tool ? 6 : 0), tint, motion.status, pixel ? 1 : orbit && !flanked ? 0 : -1);
+		}
+		if (capacity != null) {
+			capacity.draw(graphics, x - 23 - capacity.width, titleY + 12 - shift,
+					ARGB.color(0.72F * reveal, 0xFFFFFF), motion.maximum, -1);
+		} else {
+			motion.maximum.width(0);
 		}
 		if (info != null) {
 			timer.draw(graphics, detailX, detailY, detailInk);

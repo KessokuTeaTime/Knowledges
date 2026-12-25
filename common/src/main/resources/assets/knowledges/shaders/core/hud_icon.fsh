@@ -58,9 +58,15 @@ void main() {
         float direction = light >= dot(ink, luma) - 0.04 ? -1.0 : 1.0;
         ink = clamp(ink + direction * proximity * vec3(0.04, 0.14, 0.06), 0.0, 1.0);
     }
+    // Foliage can match the growth accent in hue even at a different saturation.
+    bool green = accent && ink.g > max(ink.r, ink.b) && backdrop.g > max(backdrop.r, backdrop.b);
+    if (green) {
+        float match = 1.0 - smoothstep(0.12, 0.54, abs(dot(ink, luma) - light));
+        ink = mix(ink, vec3(0.93, 1.0, 0.72), 0.72 * match);
+    }
     if (feather != 0) {
         ink = vec3(!accent && dot(ink, luma) < 0.5 ? 1.0 : 0.0);
-        coverage *= feather == 1 ? 0.14 : 0.055;
+        coverage *= feather == 1 ? (green ? 0.38 : 0.14) : (green ? 0.12 : 0.055);
     }
     fragColor = vec4(ink, coverage * vertexColor.a) * ColorModulator;
 #endif
