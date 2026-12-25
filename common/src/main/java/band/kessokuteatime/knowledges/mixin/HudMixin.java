@@ -27,4 +27,19 @@ public abstract class HudMixin {
 	private void knowledges$drawFocus(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
 		this.knowledges$focus.draw(graphics);
 	}
+
+	// Let vanilla decide charge, reach and readiness. Only replace the terminal sprite draws.
+	@Inject(method = "extractCrosshair", cancellable = true, at = @At(value = "FIELD",
+			target = "Lnet/minecraft/client/gui/Hud;CROSSHAIR_ATTACK_INDICATOR_BACKGROUND_SPRITE:Lnet/minecraft/resources/Identifier;"))
+	private void knowledges$charge(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+		knowledges$focus.drawAttack(graphics, false);
+		ci.cancel();
+	}
+
+	@Inject(method = "extractCrosshair", cancellable = true, at = @At(value = "FIELD",
+			target = "Lnet/minecraft/client/gui/Hud;CROSSHAIR_ATTACK_INDICATOR_FULL_SPRITE:Lnet/minecraft/resources/Identifier;"))
+	private void knowledges$ready(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
+		knowledges$focus.drawAttack(graphics, true);
+		ci.cancel();
+	}
 }

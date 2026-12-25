@@ -12,7 +12,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 public enum ReticleStyle {
-	ORBIT, OPTIC, PIXEL;
+	ORBIT, OPTIC, PIXEL, ADAPTIVE;
 
 	public static final KeyMapping CYCLE = new KeyMapping(
 			"key.knowledges.cycle_reticle", InputConstants.KEY_K, KeyMapping.Category.MISC);
@@ -41,7 +41,8 @@ public enum ReticleStyle {
 			current = switch (current) {
 				case ORBIT -> OPTIC;
 				case OPTIC -> PIXEL;
-				case PIXEL -> ORBIT;
+				case PIXEL -> ADAPTIVE;
+				case ADAPTIVE -> ORBIT;
 			};
 		} while (CYCLE.consumeClick());
 		String id = current.name().toLowerCase(Locale.ROOT);

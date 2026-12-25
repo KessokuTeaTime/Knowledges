@@ -11,11 +11,12 @@ import org.joml.Matrix3x2fc;
 import org.jspecify.annotations.Nullable;
 
 record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float fraction,
-                 float closure, float opacity, float trail, int stages, boolean living, boolean cooldown,
-                 ReticleStyle style, ScreenRectangle bounds) implements GuiElementRenderState {
+                 float closure, float opacity, float trail, int stages, boolean living,
+                 float roundness, float rails, float scan, ReticleStyle style, ScreenRectangle bounds) implements GuiElementRenderState {
 	private static final int STEPS = 96;
 	private static final int QUARTER = STEPS / 4;
 	private static final float[] X = new float[STEPS + 1];
+	private static final float[] SQUARE = new float[STEPS + 1];
 	private static final float[] Y = new float[STEPS + 1];
 
 	static {
@@ -23,6 +24,7 @@ record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float 
 			double angle = i * Math.TAU / STEPS;
 			X[i] = (float) Math.sin(angle);
 			Y[i] = (float) -Math.cos(angle);
+			SQUARE[i] = 1 / Math.max(Math.abs(X[i]), Math.abs(Y[i]));
 		}
 	}
 
@@ -40,6 +42,61 @@ record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float 
 			case ORBIT -> orbit(vertices);
 			case OPTIC -> optic(vertices);
 			case PIXEL -> pixel(vertices);
+			case ADAPTIVE -> adaptive(vertices);
+		}
+	}
+
+	private void adaptive(VertexConsumer vertices) {
+		// A shared angular mesh lets the corners unfold into an arc or slide into rails.
+		float frame = Math.max(0, 1 - roundness - rails);
+		float outer = radius + 0.5F;
+		float inner = outer - 1.1F;
+		int start = living ? 5 * STEPS / 8 : 0;
+		int length = living ? 3 * QUARTER : STEPS;
+		for (int i = 0; i < STEPS; i++) {
+			int step = (i + STEPS - start) % STEPS;
+			float arc = step < length ? roundness : 0;
+			if (stages > 0 && step * stages % STEPS < 2 * stages) arc = 0;
+			boolean corner = Math.abs(i % QUARTER + 0.5F - QUARTER / 2F) < 4;
+			boolean side = Math.abs(i % (2 * QUARTER) + 0.5F - QUARTER) < 10;
+			float outline = (corner ? frame : 0) + (side ? rails : 0);
+			float alpha = outline + arc;
+			if (alpha <= 0) continue;
+			int rgb = color;
+			if (step + 0.5F >= fraction * length && arc > 0) {
+				if (step + 0.5F < trail * length) rgb = 0xFFE3BB;
+				else {
+					rgb = ARGB.scaleRGB(color, 1 - 0.85F * arc);
+					alpha -= 0.42F * arc;
+				}
+			}
+			float a = SQUARE[i] + (1 - SQUARE[i]) * roundness;
+			float b = SQUARE[i + 1] + (1 - SQUARE[i + 1]) * roundness;
+			int ink = ARGB.color(opacity * alpha, rgb);
+			vertex(vertices, X[i], Y[i], inner * a, ink);
+			vertex(vertices, X[i + 1], Y[i + 1], inner * b, ink);
+			vertex(vertices, X[i + 1], Y[i + 1], outer * b, ink);
+			vertex(vertices, X[i], Y[i], outer * a, ink);
+		}
+		if (rails > 0) {
+			float half = radius * 0.76F;
+			int ink = ARGB.color(opacity * rails, color);
+			for (int sign = -1; sign <= 1; sign += 2) {
+				float edge = sign * radius;
+				for (int mark = -2; mark <= 2; mark++) {
+					rect(vertices, edge, mark * half / 2 - 0.5F, -sign * (Math.abs(mark) == 2 ? 3 : 1.5F), 1, ink);
+				}
+				if (closure > 0) rect(vertices, edge + sign * 0.5F, half * (1 - 2 * fraction) - 0.75F, sign * 3, 1.5F, ink);
+			}
+		}
+		if (scan > 0) {
+			float offset = 2 * scan - 1;
+			float span = (radius - 1) * (1 - roundness * (1 - (float) Math.sqrt(1 - offset * offset)));
+			float gap = Math.abs(offset * radius) < 4 ? 4 : 0;
+			int ink = ARGB.color(opacity * 2.6F * scan * (1 - scan), color);
+			for (int side = -1; side <= 1; side += 2) {
+				rect(vertices, gap * side, offset * (radius - 1) - 0.5F, side * (span - gap), 1, ink);
+			}
 		}
 	}
 
@@ -103,7 +160,7 @@ record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float 
 	}
 
 	private void orbit(VertexConsumer vertices) {
-		// Leave the bottom quarter free for the vanilla attack indicator.
+		// Keep the health arc open below the crosshair.
 		int start = living ? 5 * STEPS / 8 : 0;
 		int length = living ? 3 * QUARTER : STEPS;
 		float end = fraction * length * (living ? 1 : closure);
@@ -113,8 +170,6 @@ record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float 
 		int trackRgb = ARGB.scaleRGB(color, 1 - 0.88F * closure);
 		for (int step = 0; step < length; step++) {
 			int i = (start + step) % STEPS;
-			// A transient cooldown must not remap the angle of mining progress.
-			if (cooldown && i >= 3 * STEPS / 8 && i < 5 * STEPS / 8) continue;
 			if (stages > 0 && closure > 0.95F && step * stages % STEPS < 2 * stages) continue;
 			float distance = Math.abs(i % QUARTER + 0.5F - QUARTER / 2F);
 			float alpha = opacity * Math.clamp(halfSpan + 0.5F - distance, 0F, 1F);
@@ -152,5 +207,36 @@ record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float 
 
 	private void vertex(VertexConsumer vertices, float dx, float dy, float distance, int tint) {
 		vertices.addVertexWith2DPose(pose, x + dx * distance, y + dy * distance).setColor(tint);
+	}
+
+	/** A second, inward track keeps attack charge independent of health and mining. */
+	record Attack(Matrix3x2fc pose, int x, int y, float curve, float charge, boolean ready,
+	              boolean pixel, ScreenRectangle bounds) implements GuiElementRenderState {
+		@Override public RenderPipeline pipeline() { return RenderPipelines.GUI; }
+		@Override public TextureSetup textureSetup() { return TextureSetup.noTexture(); }
+		@Override public @Nullable ScreenRectangle scissorArea() { return null; }
+
+		@Override
+		public void buildVertices(VertexConsumer vertices) {
+			for (int side = -1; side <= 1; side += 2) {
+				for (int step = 0; step < 16; step++) {
+					if (ready && (step < 6 || step >= 10)) continue;
+					if (pixel && !ready && step % 4 == 3) continue;
+					int tint = ready ? 0xFFFFEDAC : step < charge * 16 ? 0xFFFFFFFF : 0x900F151A;
+					int i = side > 0 ? 31 - step : 64 + step;
+					int j = i + 1;
+					point(vertices, i, side, 9.0F, tint);
+					point(vertices, j, side, 9.0F, tint);
+					point(vertices, j, side, ready ? 11.0F : 10.25F, tint);
+					point(vertices, i, side, ready ? 11.0F : 10.25F, tint);
+				}
+			}
+		}
+
+		private void point(VertexConsumer vertices, int i, int side, float r, int tint) {
+			float dx = r * (side + curve * (X[i] - side));
+			float dy = (12 + curve * (r - 12)) * Y[i];
+			vertices.addVertexWith2DPose(pose, x + dx, y + dy).setColor(tint);
+		}
 	}
 }

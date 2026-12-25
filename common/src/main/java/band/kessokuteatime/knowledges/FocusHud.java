@@ -2,7 +2,6 @@ package band.kessokuteatime.knowledges;
 
 import band.kessokuteatime.knowledges.FocusReadout.Icon;
 import band.kessokuteatime.knowledges.mixin.GraphicsAccess;
-import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -100,14 +99,26 @@ public final class FocusHud {
 			}
 		}
 		readout.retract(graphics, motion);
-		if (motion.opacity() > 0) {
-			boolean cooldown = client.options.attackIndicator().get() == AttackIndicatorStatus.CROSSHAIR
-					&& client.player.getAttackStrengthScale(0) < 1;
-			drawRing(graphics, cooldown);
-		}
+		if (motion.opacity() > 0) drawRing(graphics);
 	}
 
-	private void drawRing(GuiGraphicsExtractor graphics, boolean cooldown) {
+	public void drawAttack(GuiGraphicsExtractor graphics, boolean ready) {
+		int x = (graphics.guiWidth() - 15) / 2 + 7;
+		int y = (graphics.guiHeight() - 15) / 2 + 7;
+		float charge = ready ? 1 : Minecraft.getInstance().player.getAttackStrengthScale(0);
+		var pose = new Matrix3x2f(graphics.pose()).translate(0.5F, 0.5F);
+		var bounds = new ScreenRectangle(x - 14, y - 10, 28, 20).transformMaxBounds(pose);
+		var style = ReticleStyle.current();
+		float curve = switch (style) {
+			case ORBIT -> 1;
+			case ADAPTIVE -> motion.roundness();
+			default -> 0;
+		};
+		((GraphicsAccess) graphics).knowledges$state().addGuiElement(new FocusRing.Attack(
+				pose, x, y, curve, charge, ready, style == ReticleStyle.PIXEL, bounds));
+	}
+
+	private void drawRing(GuiGraphicsExtractor graphics) {
 		int x = (graphics.guiWidth() - 15) / 2 + 7;
 		int y = (graphics.guiHeight() - 15) / 2 + 7;
 		var pose = new Matrix3x2f(graphics.pose());
@@ -115,7 +126,8 @@ public final class FocusHud {
 		var bounds = new ScreenRectangle(x - 25, y - 19, 50, 38).transformMaxBounds(pose);
 		((GraphicsAccess) graphics).knowledges$state().addGuiElement(new FocusRing(
 				pose, x, y, motion.radius(), color, motion.finishing() ? 1 : Math.clamp(fraction, 0F, 1F),
-				motion.closure(), motion.opacity(), living ? motion.damageTrail(fraction) : 0, stages, living, cooldown, ReticleStyle.current(), bounds));
+				motion.closure(), motion.opacity(), living ? motion.damageTrail(fraction) : 0, stages, living,
+				motion.roundness(), motion.rails(), motion.scan(), ReticleStyle.current(), bounds));
 	}
 
 	private void block(GuiGraphicsExtractor graphics, Minecraft client, BlockState state, BlockPos pos,

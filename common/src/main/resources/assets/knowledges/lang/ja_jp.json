@@ -4,6 +4,7 @@
   "options.knowledges.narrow_digits": "細幅の数字",
   "reticle.knowledges.orbit": "オービット",
   "reticle.knowledges.optic": "オプティック",
+  "reticle.knowledges.adaptive": "自動切替",
   "reticle.knowledges.pixel": "ピクセル",
   "knowledges.ready": "収穫可能",
   "knowledges.lit": "燃焼中",
