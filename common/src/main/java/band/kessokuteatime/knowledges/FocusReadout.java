@@ -165,13 +165,13 @@ final class FocusReadout {
 		if (info == null) motion.info.width(0);
 		if (defense == null) motion.defense.width(0);
 		if (position == null) motion.positionText.width(0);
-		lastTitle = title;
-		lastX = titleX;
+		int visible = motion.title.width(title.width);
+		// Clip the outgoing name while shrinking; the shorter name cannot fill the old width.
+		if (lastTitle == null || visible <= title.width) lastTitle = title;
+		lastX = orbit ? x - lastTitle.width / 2 : titleX;
 		lastY = titleY;
 		lastDirection = orbit ? 0 : 1;
-		float change = motion.titleChange();
-		title.paint(graphics, titleX, titleY + Math.round(2 * (1 - change)),
-				ARGB.color(label * (0.55F + 0.45F * change), 0xFFFFFF), motion.title.width(title.width), lastDirection);
+		lastTitle.paint(graphics, lastX, lastY, ink, visible, lastDirection);
 		if (status != null) {
 			if (input.isEmpty()) {
 				badge.draw(graphics, statusX, statusY, ink);

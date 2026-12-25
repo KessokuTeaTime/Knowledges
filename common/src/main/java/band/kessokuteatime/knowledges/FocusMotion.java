@@ -118,11 +118,6 @@ final class FocusMotion {
 	private long lastFrame = -1;
 	private long acquired;
 	private long scanStarted;
-	private long renamed = -1;
-
-	float titleChange() {
-		return renamed < 0 ? 1 : smooth(Math.min(1F, (lastFrame - renamed) / 140F));
-	}
 	private int dwell;
 	private boolean scanned;
 	private float roundness;
@@ -165,16 +160,12 @@ final class FocusMotion {
 		if (mining && lastBreak >= lastFrame && lastBreak <= now && lastBreak >= 0) finished = lastBreak;
 		lastFrame = now;
 		immediate = inspect;
-		if (inspect) {
-			handoff = false;
-			renamed = -1;
-		}
+		if (inspect) handoff = false;
 		boolean changed = !Objects.equals(next, target);
 		if (changed || !Objects.equals(pos, position)) {
 			if (target instanceof Block before && next instanceof Block after && related(before, after)) {
 				// A sweep can finish one scan, but text still needs a pause on a block.
 				if (label == 0) acquired = now;
-				if (changed && label > 0 && !inspect) renamed = now;
 			} else {
 				acquire(now, next, inspect);
 			}
@@ -211,7 +202,6 @@ final class FocusMotion {
 	private void acquire(long now, @Nullable Object next, boolean inspect) {
 		handoff = !inspect && label >= 0.99F && next != null && target != null;
 		switchedAt = acquired = scanStarted = now;
-		renamed = -1;
 		dwell = handoff ? 150 : DWELL_MS;
 		lastHealth = lostFrom = 0;
 		placed = scanned = false;
