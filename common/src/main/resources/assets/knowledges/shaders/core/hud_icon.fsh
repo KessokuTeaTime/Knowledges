@@ -36,9 +36,20 @@ void main() {
     vec2 uv = 0.5 + (gl_FragCoord.xy - ScreenSize * 0.5) / size;
     vec3 backdrop = texture(Sampler1, uv).rgb;
     float light = dot(backdrop, luma);
-    // Lift the inverted midtones without washing out dark strokes on snow.
-    float bright = smoothstep(0.52, 0.64, light);
-    vec3 ink = mix(1.0 - backdrop, vec3(1.0), 0.76) * (1.0 - 0.82 * bright);
+    // A bright fleck in stone should not punch a hole in a stroke. A real edge
+    // has bright neighbors along at least one axis, so it retains the local mask.
+    float bright = smoothstep(0.55, 0.64, light);
+    if (bright > 0.0 && light < 0.82) {
+        vec2 d = vec2(8.0) / size;
+        vec3 horizontal = texture(Sampler1, uv + vec2(d.x, 0)).rgb + texture(Sampler1, uv - vec2(d.x, 0)).rgb;
+        vec3 vertical = texture(Sampler1, uv + vec2(0, d.y)).rgb + texture(Sampler1, uv - vec2(0, d.y)).rgb;
+        float support = 0.5 * max(dot(horizontal, luma), dot(vertical, luma));
+        bright *= max(smoothstep(0.48, 0.60, support), smoothstep(0.68, 0.82, light));
+    }
+    // Saturated highlights (notably cyan ore) carry less white than their luma suggests.
+    float neutral = min(backdrop.r, min(backdrop.g, backdrop.b));
+    bright *= smoothstep(0.38, 0.59, neutral);
+    vec3 ink = mix(1.0 - backdrop, vec3(1.0), 0.84) * (1.0 - 0.82 * bright);
     bool accent = any(lessThan(vertexColor.rgb, vec3(0.995)));
     if (accent) {
         ink = vertexColor.rgb;

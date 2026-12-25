@@ -104,6 +104,7 @@ final class FocusReadout {
 		int titleY = y - 4 - (info == null ? 0 : Math.round(6 * reveal));
 		int statusX = x - 23 - statusWidth;
 		int statusY = y - 4;
+		boolean inlineTool = pixel && tool && statusWidth + 6 + infoWidth <= limit;
 		int detailX = titleX;
 		int detailY = titleY + 12 - shift;
 		if (orbit) {
@@ -122,15 +123,20 @@ final class FocusReadout {
 			titleX = statusX = detailX = x + 21;
 			titleY = y - 14;
 			statusY = tool ? y + 3 : y - 3;
-			detailY = status == null ? y : statusY + (tool ? 16 : 12);
+			if (inlineTool) {
+				detailX += statusWidth + 6;
+				detailY = statusY;
+			} else {
+				detailY = status == null ? y : statusY + (tool ? 16 : 12);
+			}
 		}
 		if (info != null) {
 			motion.moveRow(detailX, detailY, flanked);
 			detailX = motion.rowX();
 			detailY = motion.rowY();
 		}
-		int coordX = orbit ? x - width(position) / 2 : detailX;
-		int coordY = flanked ? y + 20 : detailY + (info == null ? 0 : 12);
+		int coordX = orbit ? x - width(position) / 2 : titleX;
+		int coordY = flanked ? y + 20 : detailY + (inlineTool ? 16 : info == null ? 0 : 12);
 
 		if (status == null) motion.status.width(0);
 		if (info == null) motion.info.width(0);
