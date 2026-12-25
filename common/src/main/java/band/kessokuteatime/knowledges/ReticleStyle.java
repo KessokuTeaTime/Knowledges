@@ -16,7 +16,7 @@ public enum ReticleStyle {
 
 	public static final KeyMapping CYCLE = new KeyMapping(
 			"key.knowledges.cycle_reticle", InputConstants.KEY_K, KeyMapping.Category.MISC);
-	private static ReticleStyle current = ORBIT;
+	private static ReticleStyle current = ADAPTIVE;
 	private static Path file;
 
 	static ReticleStyle current() {

@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 
 record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float fraction,
                  float closure, float opacity, float trail, int stages, boolean living,
-                 float roundness, float rails, float scan, ReticleStyle style, ScreenRectangle bounds) implements GuiElementRenderState {
+                 float roundness, float rails, float scan, float settle, ReticleStyle style, ScreenRectangle bounds) implements GuiElementRenderState {
 	private static final int STEPS = 96;
 	private static final int QUARTER = STEPS / 4;
 	private static final float[] X = new float[STEPS + 1];
@@ -47,27 +47,31 @@ record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float 
 	}
 
 	private void adaptive(VertexConsumer vertices) {
-		// A shared angular mesh lets the corners unfold into an arc or slide into rails.
-		float frame = Math.max(0, 1 - roundness - rails);
-		float outer = radius + 0.5F;
+		// Measure each quadrant from its vertical axis. Corners extend toward both axes
+		// for a ring, or travel toward the horizontal axis to form the two side rails.
+		float from = 8 * (1 - roundness) + 6 * rails;
+		float to = 16 + 8 * (roundness + rails);
+		float extent = radius - settle;
+		float outer = extent + 0.5F;
 		float inner = outer - 1.1F;
 		int start = living ? 5 * STEPS / 8 : 0;
 		int length = living ? 3 * QUARTER : STEPS;
 		for (int i = 0; i < STEPS; i++) {
-			int step = (i + STEPS - start) % STEPS;
-			float arc = step < length ? roundness : 0;
-			if (stages > 0 && step * stages % STEPS < 2 * stages) arc = 0;
-			boolean corner = Math.abs(i % QUARTER + 0.5F - QUARTER / 2F) < 4;
-			boolean side = Math.abs(i % (2 * QUARTER) + 0.5F - QUARTER) < 10;
-			float outline = (corner ? frame : 0) + (side ? rails : 0);
-			float alpha = outline + arc;
+			int axis = i % (2 * QUARTER);
+			int distance = Math.min(axis, 2 * QUARTER - 1 - axis);
+			float alpha = Math.min(distance + 1 - from, to - distance);
 			if (alpha <= 0) continue;
+			alpha = Math.min(1, alpha);
+			int step = (i + STEPS - start) % STEPS;
 			int rgb = color;
-			if (step + 0.5F >= fraction * length && arc > 0) {
+			if (step >= length || (stages > 0 && step * stages % STEPS < 2 * stages)) {
+				alpha *= 1 - roundness;
+				if (alpha == 0) continue;
+			} else if (roundness > 0 && step + 0.5F >= fraction * length) {
 				if (step + 0.5F < trail * length) rgb = 0xFFE3BB;
 				else {
-					rgb = ARGB.scaleRGB(color, 1 - 0.85F * arc);
-					alpha -= 0.42F * arc;
+					rgb = ARGB.scaleRGB(color, 1 - 0.85F * roundness);
+					alpha *= 1 - 0.42F * roundness;
 				}
 			}
 			float a = SQUARE[i] + (1 - SQUARE[i]) * roundness;
@@ -79,10 +83,10 @@ record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float 
 			vertex(vertices, X[i], Y[i], outer * a, ink);
 		}
 		if (rails > 0) {
-			float half = radius * 0.76F;
+			float half = extent * 0.76F;
 			int ink = ARGB.color(opacity * rails, color);
 			for (int sign = -1; sign <= 1; sign += 2) {
-				float edge = sign * radius;
+				float edge = sign * extent;
 				for (int mark = -2; mark <= 2; mark++) {
 					rect(vertices, edge, mark * half / 2 - 0.5F, -sign * (Math.abs(mark) == 2 ? 3 : 1.5F), 1, ink);
 				}
@@ -91,11 +95,11 @@ record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float 
 		}
 		if (scan > 0) {
 			float offset = 2 * scan - 1;
-			float span = (radius - 1) * (1 - roundness * (1 - (float) Math.sqrt(1 - offset * offset)));
-			float gap = Math.abs(offset * radius) < 4 ? 4 : 0;
+			float span = (extent - 1) * (1 - roundness * (1 - (float) Math.sqrt(1 - offset * offset)));
+			float gap = Math.clamp(6 - Math.abs(offset * extent), 0, 4);
 			int ink = ARGB.color(opacity * 2.6F * scan * (1 - scan), color);
 			for (int side = -1; side <= 1; side += 2) {
-				rect(vertices, gap * side, offset * (radius - 1) - 0.5F, side * (span - gap), 1, ink);
+				rect(vertices, gap * side, offset * (extent - 1) - 0.5F, side * (span - gap), 1, ink);
 			}
 		}
 	}
@@ -219,16 +223,26 @@ record FocusRing(Matrix3x2fc pose, int x, int y, float radius, int color, float 
 		@Override
 		public void buildVertices(VertexConsumer vertices) {
 			for (int side = -1; side <= 1; side += 2) {
+				if (ready) {
+					// Keep the tip outside the crosshair and the base inside the charge track.
+					int gold = 0xFFFFE8A3;
+					float edge = x + side * 10;
+					float tip = x + side * 7.5F;
+					vertices.addVertexWith2DPose(pose, edge, y - side * 2).setColor(gold);
+					vertices.addVertexWith2DPose(pose, tip, y - side * 0.5F).setColor(gold);
+					vertices.addVertexWith2DPose(pose, tip, y + side * 0.5F).setColor(gold);
+					vertices.addVertexWith2DPose(pose, edge, y + side * 2).setColor(gold);
+					continue;
+				}
 				for (int step = 0; step < 16; step++) {
-					if (ready && (step < 6 || step >= 10)) continue;
-					if (pixel && !ready && step % 4 == 3) continue;
-					int tint = ready ? 0xFFFFEDAC : step < charge * 16 ? 0xFFFFFFFF : 0x900F151A;
+					if (pixel && step % 4 == 3) continue;
+					int tint = step < charge * 16 ? 0xFFFFFFFF : 0x900F151A;
 					int i = side > 0 ? 31 - step : 64 + step;
 					int j = i + 1;
 					point(vertices, i, side, 9.0F, tint);
 					point(vertices, j, side, 9.0F, tint);
-					point(vertices, j, side, ready ? 11.0F : 10.25F, tint);
-					point(vertices, i, side, ready ? 11.0F : 10.25F, tint);
+					point(vertices, j, side, 10.25F, tint);
+					point(vertices, i, side, 10.25F, tint);
 				}
 			}
 		}

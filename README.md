@@ -9,7 +9,7 @@ Knowledges shows block and entity information around the crosshair. This branch 
 - In singleplayer, lit furnaces show cooking progress and remaining burn time. On servers, only the flame state is available.
 - Enable advanced tooltips (F3 + H) to show block coordinates unless the server hides them.
 - Hold the sneak key to skip the delay, inspect fluids and show armor durability.
-- Press **K** to cycle between Orbit, Optic, Pixel and Adaptive. Rebind it under Controls → Miscellaneous.
+- Press **K** to cycle between Adaptive (default), Orbit, Optic and Pixel. Rebind it under Controls → Miscellaneous.
 - Adaptive scans during the normal hover delay. Corners frame blocks, rings measure health, growth and mining, and side gauges track furnaces and fluids. Sneak to skip the scan.
 - With Attack Indicator set to Crosshair, the inner rails fill as your weapon recharges. Gold marks indicate a ready attack.
 - Narrow Digits is on by default. Toggle Narrow Letters and Narrow Digits independently in the Knowledges settings.

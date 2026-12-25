@@ -102,15 +102,23 @@ final class FocusMotion {
 	private float roundness;
 	private float rails;
 
-	float roundness() { return roundness; }
-	float rails() { return rails; }
+	float roundness() { return smooth(roundness); }
+	float rails() { return smooth(rails); }
 
 	float scan() {
-		if (scanned || target == null || mining || finishing()) return 0;
+		if (scanned || target == null || finishing() || handoff) return 0;
 		// Ignore fly-bys. Reuse the existing dwell deadline, including short handoffs.
 		float t = (lastFrame - acquired - 70F) / (dwell - 70F);
-		return t > 0 && t < 1 ? t : 0;
+		return t > 0 && t < 1 ? smooth(t) : 0;
 	}
+
+	float settle() {
+		if (scanned || handoff || target == null || finishing()) return 0;
+		long elapsed = lastFrame - acquired - dwell;
+		if (elapsed < -70 || elapsed >= 130) return 0;
+		return smooth(elapsed < 0 ? 1 + elapsed / 70F : 1 - elapsed / 130F);
+	}
+
 	private long finished = -1;
 	private boolean mining;
 	private boolean metered;
@@ -157,11 +165,14 @@ final class FocusMotion {
 		boolean finishing = finishing();
 		focus = approach(focus, next != null || finishing, elapsed / 125F);
 		closure = approach(closure, metered || finishing, elapsed / 115F);
-		if (next == null) return;
+		if (next == null) {
+			if (focus == 0) roundness = rails = 0;
+			return;
+		}
 		boolean gauge = !digging && (next instanceof net.minecraft.world.level.block.AbstractFurnaceBlock
 				|| next instanceof net.minecraft.world.level.material.Fluid);
 		boolean round = !gauge && (hasMeter || finishing);
-		float morph = inspect ? 1 : Math.min(1F, elapsed / 145F);
+		float morph = inspect ? 1 : Math.min(1F, elapsed / 195F);
 		roundness = approach(roundness, round, morph);
 		rails = approach(rails, gauge, morph);
 		if (inspect || digging) scanned = true;

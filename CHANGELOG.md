@@ -5,7 +5,7 @@
 - Equator is no longer required.
 - HUD text now adapts to light and dark backgrounds.
 - Show attack cooldown inside the reticle.
-- Press K to try Adaptive, a reticle that changes shape with the target.
+- Adaptive is the default reticle for new installations. Press K to switch styles.
 - Narrow Digits is on by default. Toggle Narrow Letters and Narrow Digits independently in the Knowledges settings.
 - Show crop stages, recent damage and the item being smelted in singleplayer.
 - Keep custom name colors when shortening long names.

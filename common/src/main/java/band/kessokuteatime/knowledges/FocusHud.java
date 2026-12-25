@@ -127,7 +127,7 @@ public final class FocusHud {
 		((GraphicsAccess) graphics).knowledges$state().addGuiElement(new FocusRing(
 				pose, x, y, motion.radius(), color, motion.finishing() ? 1 : Math.clamp(fraction, 0F, 1F),
 				motion.closure(), motion.opacity(), living ? motion.damageTrail(fraction) : 0, stages, living,
-				motion.roundness(), motion.rails(), motion.scan(), ReticleStyle.current(), bounds));
+				motion.roundness(), motion.rails(), motion.scan(), motion.settle(), ReticleStyle.current(), bounds));
 	}
 
 	private void block(GuiGraphicsExtractor graphics, Minecraft client, BlockState state, BlockPos pos,
