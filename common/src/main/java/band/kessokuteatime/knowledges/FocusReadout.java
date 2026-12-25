@@ -105,7 +105,7 @@ final class FocusReadout {
 		var info = detail == null ? null : fit(detail, metrics, limit - timer.advance() - extra);
 		var position = coordinates == null ? null : fit(coordinates, metrics, limit);
 		int visibleSuffix = Math.round(suffix * reveal);
-		int statusWidth = width(status) * (largeHealth ? 2 : 1) + prefix + visibleSuffix;
+		int statusWidth = width(status) * (largeHealth ? 2 : 1) + prefix;
 		int infoWidth = width(info) + timer.advance() + extra;
 		int ink = ARGB.color(label, 0xFFFFFF);
 		int detailInk = ARGB.color(reveal, 0xFFFFFF);
@@ -114,6 +114,13 @@ final class FocusReadout {
 		int titleY = y - 4 - (info == null ? 0 : Math.round(6 * reveal));
 		int statusX = x - 23 - statusWidth;
 		int statusY = y - (largeHealth ? 7 : 4);
+		if (adaptive && maximum != null) {
+			// Anchor both readings outside the sight line as details unfold.
+			statusX = x - 20 - statusWidth;
+			statusY = y - (largeHealth ? 17 : 12);
+			titleX = x + 20;
+			titleY = y + 3;
+		}
 		boolean inlineTool = pixel && tool && statusWidth + 6 + infoWidth <= limit;
 		int detailX = titleX;
 		int detailY = titleY + 12 - shift;
@@ -180,7 +187,7 @@ final class FocusReadout {
 			}
 		}
 		if (capacity != null) {
-			capacity.paint(graphics, x - 23 - capacity.width, y + (largeHealth ? 0 : -4),
+			capacity.paint(graphics, x - 20 - capacity.width, y,
 					ARGB.color(0.76F * reveal, 0xFFFFFF), visibleSuffix, -1);
 		}
 		if (info != null) {
