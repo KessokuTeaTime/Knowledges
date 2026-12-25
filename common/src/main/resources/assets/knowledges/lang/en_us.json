@@ -1,11 +1,6 @@
 {
-  "key.knowledges.cycle_reticle": "Cycle reticle style",
   "options.knowledges.narrow_letters": "Narrow Letters",
   "options.knowledges.narrow_digits": "Narrow Digits",
-  "reticle.knowledges.orbit": "Orbit",
-  "reticle.knowledges.optic": "Optic",
-  "reticle.knowledges.adaptive": "Adaptive",
-  "reticle.knowledges.pixel": "Pixel",
   "knowledges.ready": "Ready",
   "knowledges.lit": "Lit",
   "knowledges.idle": "Idle",

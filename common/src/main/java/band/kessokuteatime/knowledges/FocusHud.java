@@ -71,7 +71,7 @@ public final class FocusHud {
 					if (entity instanceof LivingEntity mob) armor = mob.getArmorValue();
 				}
 				readout.draw(graphics, motion, entity.getName(), value, maximum,
-						Icon.HEART, detail, Icon.NONE, armor, null, ItemStack.EMPTY);
+						Icon.NONE, detail, Icon.NONE, armor, null, ItemStack.EMPTY);
 			}
 		} else {
 			if ((inspect || hit == null || hit.getType() == HitResult.Type.MISS) && !client.gameMode.isDestroying()) {
@@ -112,26 +112,19 @@ public final class FocusHud {
 		float charge = ready ? 1 : Minecraft.getInstance().player.getAttackStrengthScale(0);
 		var pose = new Matrix3x2f(graphics.pose()).translate(0.5F, 0.5F);
 		var bounds = new ScreenRectangle(x - 14, y - 10, 28, 20).transformMaxBounds(pose);
-		var style = ReticleStyle.current();
-		float curve = switch (style) {
-			case ORBIT -> 1;
-			case ADAPTIVE -> motion.roundness();
-			default -> 0;
-		};
 		((GraphicsAccess) graphics).knowledges$state().addGuiElement(new FocusRing.Attack(
-				pose, x, y, curve, charge, ready, style == ReticleStyle.PIXEL, bounds));
+				pose, x, y, 1 - motion.opacity() * (1 - motion.roundness()), charge, ready, bounds));
 	}
 
 	private void drawRing(GuiGraphicsExtractor graphics) {
 		int x = (graphics.guiWidth() - 15) / 2 + 7;
 		int y = (graphics.guiHeight() - 15) / 2 + 7;
-		var pose = new Matrix3x2f(graphics.pose());
-		if (ReticleStyle.current() != ReticleStyle.PIXEL) pose.translate(0.5F, 0.5F);
+		var pose = new Matrix3x2f(graphics.pose()).translate(0.5F, 0.5F);
 		var bounds = new ScreenRectangle(x - 25, y - 19, 50, 38).transformMaxBounds(pose);
 		((GraphicsAccess) graphics).knowledges$state().addGuiElement(new FocusRing(
 				pose, x, y, motion.radius(), color, motion.finishing() ? 1 : Math.clamp(fraction, 0F, 1F),
 				motion.closure(), motion.opacity(), living ? motion.damageTrail(fraction) : 0, stages, living,
-				motion.roundness(), motion.rails(), motion.scan(), motion.settle(), ReticleStyle.current(), bounds));
+				motion.roundness(), motion.rails(), motion.scan(), motion.settle(), bounds));
 	}
 
 	private void block(GuiGraphicsExtractor graphics, Minecraft client, BlockState state, BlockPos pos,

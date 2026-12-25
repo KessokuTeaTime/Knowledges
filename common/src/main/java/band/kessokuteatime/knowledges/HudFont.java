@@ -16,7 +16,7 @@ public final class HudFont {
 
 	private HudFont() {}
 
-	static void load(Path directory) {
+	public static void load(Path directory) {
 		root = directory;
 		var legacy = directory.resolve("narrow_glyphs.txt");
 		load(LETTERS, "letters", legacy);

@@ -50,30 +50,6 @@ final class FocusMotion {
 	}
 	private long switchedAt;
 	private boolean handoff;
-	private boolean placed;
-	private boolean wasFlanked;
-	private long movedAt;
-	private int fromX, fromY, rowX, rowY;
-
-	void moveRow(int x, int y, boolean flanked) {
-		if (!placed || immediate) {
-			movedAt = -1;
-		} else if (flanked != wasFlanked) {
-			fromX = rowX;
-			fromY = rowY;
-			movedAt = lastFrame;
-		}
-		placed = true;
-		wasFlanked = flanked;
-		float t = movedAt < 0 ? 1 : smooth(Math.min(1F, (lastFrame - movedAt) / 180F));
-		// Follow the outside of the reticle: clear the lower edge before moving inward.
-		float early = t * (2 - t), late = t * t;
-		rowX = x + Math.round((fromX - x) * (1 - (flanked ? early : late)));
-		rowY = y + Math.round((fromY - y) * (1 - (flanked ? late : early)));
-	}
-
-	int rowX() { return rowX; }
-	int rowY() { return rowY; }
 	float leaving() { return handoff ? 1 - smooth(Math.min(1F, (lastFrame - switchedAt) / 100F)) : 0; }
 
 	final class Reveal {
@@ -204,7 +180,7 @@ final class FocusMotion {
 		switchedAt = acquired = scanStarted = now;
 		dwell = handoff ? 150 : DWELL_MS;
 		lastHealth = lostFrom = 0;
-		placed = scanned = false;
+		scanned = false;
 		title.width(0);
 		status.width(0);
 		info.width(0);
