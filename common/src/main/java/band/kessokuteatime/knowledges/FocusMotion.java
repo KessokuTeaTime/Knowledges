@@ -13,7 +13,7 @@ final class FocusMotion {
 
 	private @Nullable Object target;
 	private @Nullable BlockPos position;
-	final Reveal title = new Reveal(), status = new Reveal(), maximum = new Reveal(), info = new Reveal(), defense = new Reveal(), positionText = new Reveal();
+	final Reveal title = new Reveal(), status = new Reveal(), info = new Reveal(), defense = new Reveal(), positionText = new Reveal();
 	private boolean immediate;
 	private float lastHealth, lostFrom;
 	private long damagedAt;
@@ -152,7 +152,6 @@ final class FocusMotion {
 			acquired = now;
 			title.width(0);
 			status.width(0);
-			maximum.width(0);
 			info.width(0);
 			defense.width(0);
 			positionText.width(0);

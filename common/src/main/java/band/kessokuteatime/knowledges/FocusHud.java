@@ -70,7 +70,7 @@ public final class FocusHud {
 					detail = tenths / 10 + "." + tenths % 10 + " m";
 					if (entity instanceof LivingEntity mob) armor = mob.getArmorValue();
 				}
-				readout.draw(graphics, motion, entity.getName(), value, maximum, 0xFFBABA,
+				readout.draw(graphics, motion, entity.getName(), value, maximum,
 						Icon.HEART, detail, Icon.NONE, armor, null, ItemStack.EMPTY);
 			}
 		} else {
@@ -92,7 +92,7 @@ public final class FocusHud {
 					fraction = fluid.getAmount() / 8.0F;
 					if (motion.label() > 0) {
 						readout.draw(graphics, motion, fluid.createLegacyBlock().getBlock().getName(),
-								null, null, color, Icon.NONE, null, Icon.NONE, 0, coordinates(client, pos), ItemStack.EMPTY);
+								null, null, Icon.NONE, null, Icon.NONE, 0, coordinates(client, pos), ItemStack.EMPTY);
 					}
 				} else {
 					block(graphics, client, state, pos, now, progress, inspect, mining.knowledges$lastBreak());
@@ -192,7 +192,7 @@ public final class FocusHud {
 		}
 		var name = state.hasBlockEntity() && client.level.getBlockEntity(pos) instanceof net.minecraft.world.Nameable named
 				&& named.hasCustomName() ? named.getName() : block.getName();
-		readout.draw(graphics, motion, name, value, null, color, tool, detail, timer, 0, coordinates(client, pos),
+		readout.draw(graphics, motion, name, value, null, tool, detail, timer, 0, coordinates(client, pos),
 				cooking && motion.details() > 0 ? timers.input() : ItemStack.EMPTY);
 	}
 
