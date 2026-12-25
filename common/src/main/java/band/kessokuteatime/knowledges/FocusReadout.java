@@ -169,7 +169,9 @@ final class FocusReadout {
 		lastX = titleX;
 		lastY = titleY;
 		lastDirection = orbit ? 0 : 1;
-		title.paint(graphics, titleX, titleY, ink, motion.title.width(title.width), lastDirection);
+		float change = motion.titleChange();
+		title.paint(graphics, titleX, titleY + Math.round(2 * (1 - change)),
+				ARGB.color(label * (0.55F + 0.45F * change), 0xFFFFFF), motion.title.width(title.width), lastDirection);
 		if (status != null) {
 			if (input.isEmpty()) {
 				badge.draw(graphics, statusX, statusY, ink);

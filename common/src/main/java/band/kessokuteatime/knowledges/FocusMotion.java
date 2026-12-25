@@ -1,8 +1,14 @@
 package band.kessokuteatime.knowledges;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CropBlock;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Objects;
 
 /** Sampled on the HUD thread. Direction changes keep the current radius and opacity. */
@@ -10,6 +16,20 @@ final class FocusMotion {
 	private static final int DWELL_MS = 320;
 	private static final int DETAILS_MS = 900;
 	private static final int FINISH_MS = 100;
+	private static final List<TagKey<Block>> FAMILIES = List.of(
+			BlockTags.ORES, BlockTags.LOGS, BlockTags.PLANKS, BlockTags.LEAVES,
+			BlockTags.CONCRETE, BlockTags.CONCRETE_POWDERS, BlockTags.WOOL, BlockTags.TERRACOTTA,
+			BlockTags.BASE_STONE_OVERWORLD, BlockTags.BASE_STONE_NETHER, BlockTags.STONE_BRICKS,
+			BlockTags.SAND, BlockTags.DIRT, BlockTags.CROPS);
+
+	private static boolean related(Block a, Block b) {
+		if (a == b || a instanceof AbstractFurnaceBlock && b instanceof AbstractFurnaceBlock
+				|| a instanceof CropBlock && b instanceof CropBlock) return true;
+		for (var family : FAMILIES) {
+			if (a.defaultBlockState().is(family) && b.defaultBlockState().is(family)) return true;
+		}
+		return false;
+	}
 
 	private @Nullable Object target;
 	private @Nullable BlockPos position;
@@ -97,6 +117,12 @@ final class FocusMotion {
 
 	private long lastFrame = -1;
 	private long acquired;
+	private long scanStarted;
+	private long renamed = -1;
+
+	float titleChange() {
+		return renamed < 0 ? 1 : smooth(Math.min(1F, (lastFrame - renamed) / 140F));
+	}
 	private int dwell;
 	private boolean scanned;
 	private float roundness;
@@ -107,14 +133,13 @@ final class FocusMotion {
 
 	float scan() {
 		if (scanned || target == null || finishing() || handoff) return 0;
-		// Ignore fly-bys. Reuse the existing dwell deadline, including short handoffs.
-		float t = (lastFrame - acquired - 70F) / (dwell - 70F);
+		float t = (lastFrame - scanStarted - 70F) / (DWELL_MS - 70F);
 		return t > 0 && t < 1 ? smooth(t) : 0;
 	}
 
 	float settle() {
 		if (scanned || handoff || target == null || finishing()) return 0;
-		long elapsed = lastFrame - acquired - dwell;
+		long elapsed = lastFrame - scanStarted - DWELL_MS;
 		if (elapsed < -70 || elapsed >= 130) return 0;
 		return smooth(elapsed < 0 ? 1 + elapsed / 70F : 1 - elapsed / 130F);
 	}
@@ -140,22 +165,19 @@ final class FocusMotion {
 		if (mining && lastBreak >= lastFrame && lastBreak <= now && lastBreak >= 0) finished = lastBreak;
 		lastFrame = now;
 		immediate = inspect;
-		if (inspect) handoff = false;
-		if (!Objects.equals(next, target) || !Objects.equals(pos, position)) {
-			// Only a settled target can shorten the next dwell. A sweep never chains handoffs.
-			handoff = !inspect && label >= 0.99F && next != null && target != null;
-			switchedAt = now;
-			dwell = handoff ? 150 : DWELL_MS;
-			lastHealth = lostFrom = 0;
-			placed = false;
-			scanned = false;
-			acquired = now;
-			title.width(0);
-			status.width(0);
-			info.width(0);
-			defense.width(0);
-			positionText.width(0);
-			label = details = 0;
+		if (inspect) {
+			handoff = false;
+			renamed = -1;
+		}
+		boolean changed = !Objects.equals(next, target);
+		if (changed || !Objects.equals(pos, position)) {
+			if (target instanceof Block before && next instanceof Block after && related(before, after)) {
+				// A sweep can finish one scan, but text still needs a pause on a block.
+				if (label == 0) acquired = now;
+				if (changed && label > 0 && !inspect) renamed = now;
+			} else {
+				acquire(now, next, inspect);
+			}
 			target = next;
 			position = pos;
 		}
@@ -169,7 +191,7 @@ final class FocusMotion {
 			if (focus == 0) roundness = rails = 0;
 			return;
 		}
-		boolean gauge = !digging && (next instanceof net.minecraft.world.level.block.AbstractFurnaceBlock
+		boolean gauge = !digging && (next instanceof AbstractFurnaceBlock
 				|| next instanceof net.minecraft.world.level.material.Fluid);
 		boolean round = !gauge && (hasMeter || finishing);
 		float morph = inspect ? 1 : Math.min(1F, elapsed / 195F);
@@ -184,6 +206,21 @@ final class FocusMotion {
 		long age = now - acquired;
 		label = reveal(label, age - dwell, elapsed, 140);
 		details = reveal(details, age - DETAILS_MS, elapsed, 240);
+	}
+
+	private void acquire(long now, @Nullable Object next, boolean inspect) {
+		handoff = !inspect && label >= 0.99F && next != null && target != null;
+		switchedAt = acquired = scanStarted = now;
+		renamed = -1;
+		dwell = handoff ? 150 : DWELL_MS;
+		lastHealth = lostFrom = 0;
+		placed = scanned = false;
+		title.width(0);
+		status.width(0);
+		info.width(0);
+		defense.width(0);
+		positionText.width(0);
+		label = details = 0;
 	}
 
 	private static float reveal(float value, long sinceStart, long elapsed, int duration) {

@@ -11,6 +11,7 @@ Knowledges shows block and entity information around the crosshair. This branch 
 - Hold the sneak key to skip the delay, inspect fluids and show armor durability.
 - Press **K** to cycle between Adaptive (default), Orbit, Optic and Pixel. Rebind it under Controls → Miscellaneous.
 - Adaptive scans during the normal hover delay. Corners frame blocks, rings measure health, growth and mining, and side gauges track furnaces and fluids. Sneak to skip the scan.
+- Moving along a wall or between related blocks, such as different ores or furnaces, updates the readout without scanning again.
 - With Attack Indicator set to Crosshair, the inner rails fill as your weapon recharges. Gold marks indicate a ready attack.
 - Narrow Digits is on by default. Toggle Narrow Letters and Narrow Digits independently in the Knowledges settings.
 
