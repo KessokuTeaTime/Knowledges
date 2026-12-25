@@ -15,6 +15,19 @@ final class FocusMotion {
 	private @Nullable BlockPos position;
 	final Reveal title = new Reveal(), status = new Reveal(), info = new Reveal(), defense = new Reveal(), positionText = new Reveal();
 	private boolean immediate;
+	private float lastHealth, lostFrom;
+	private long damagedAt;
+
+	float damageTrail(float health) {
+		if (immediate || health > lastHealth) lostFrom = health;
+		else if (health < lastHealth) {
+			lostFrom = lastHealth;
+			damagedAt = lastFrame;
+		}
+		lastHealth = health;
+		float t = Math.clamp((lastFrame - damagedAt - 120) / 340F, 0F, 1F);
+		return health + (lostFrom - health) * (1 - smooth(t));
+	}
 	private long switchedAt;
 	private boolean handoff;
 	private boolean placed;
@@ -112,6 +125,7 @@ final class FocusMotion {
 			handoff = !inspect && label >= 0.99F && next != null && target != null;
 			switchedAt = now;
 			dwell = handoff ? 150 : DWELL_MS;
+			lastHealth = lostFrom = 0;
 			placed = false;
 			acquired = now;
 			title.width(0);

@@ -6,4 +6,6 @@
 - HUD text now adapts to light and dark backgrounds.
 - Press K to change the reticle style.
 - Narrow Digits is on by default. Toggle Narrow Letters and Narrow Digits independently in the Knowledges settings.
-- Show crop growth, furnace status and mining time. Block coordinates now follow advanced tooltips.
+- Show crop stages, recent damage and the item being smelted in singleplayer.
+- Keep custom name colors when shortening long names.
+- Show mining time and respect advanced tooltips for coordinates.

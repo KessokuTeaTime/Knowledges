@@ -12,6 +12,7 @@ import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 final class FocusReadout {
@@ -73,7 +74,7 @@ final class FocusReadout {
 
 	void draw(GuiGraphicsExtractor graphics, FocusMotion motion, Component name,
 	                 @Nullable String value, int accent, Icon badge, @Nullable String detail,
-	                 Icon timer, int armor, @Nullable String coordinates) {
+	                 Icon timer, int armor, @Nullable String coordinates, ItemStack input) {
 		int x = (graphics.guiWidth() - 1) / 2;
 		int y = (graphics.guiHeight() - 1) / 2;
 		float label = motion.label();
@@ -88,13 +89,14 @@ final class FocusReadout {
 				? (HudFont.DIGITS.get() ? METRICS : LETTERS)
 				: (HudFont.DIGITS.get() ? DIGITS : Style.EMPTY);
 		int limit = Math.min(180, orbit && !flanked ? graphics.guiWidth() - 16 : x - 31);
-		var title = fit(name.getString(), metrics, limit);
+		var title = fit(name, metrics, limit);
 		var status = value == null ? null : fit(value, metrics, limit - badge.advance());
 		var defense = armor > 0 ? fit(Integer.toString(armor), metrics, limit) : null;
 		int extra = defense == null ? 0 : 6 + Icon.ARMOR.advance() + defense.width;
 		var info = detail == null ? null : fit(detail, metrics, limit - timer.advance() - extra);
 		var position = coordinates == null ? null : fit(coordinates, metrics, limit);
-		int statusWidth = width(status) + badge.advance();
+		int prefix = input.isEmpty() ? badge.advance() : 12;
+		int statusWidth = width(status) + prefix;
 		int infoWidth = width(info) + timer.advance() + extra;
 		int ink = ARGB.color(label, 0xFFFFFF);
 		int tint = ARGB.color(label, accent);
@@ -148,8 +150,17 @@ final class FocusReadout {
 		lastDirection = orbit ? 0 : 1;
 		title.paint(graphics, titleX, titleY, ink, motion.title.width(title.width), lastDirection);
 		if (status != null) {
-			badge.draw(graphics, statusX, statusY, ink);
-			status.draw(graphics, statusX + badge.advance() - (tool ? 2 : 0), statusY - (tool ? 5 : 0), tint, motion.status, pixel ? 1 : orbit && !flanked ? 0 : -1);
+			if (input.isEmpty()) {
+				badge.draw(graphics, statusX, statusY, ink);
+			} else {
+				var pose = graphics.pose();
+				pose.pushMatrix();
+				pose.translate(statusX, statusY - 1);
+				pose.scale(10F / 16);
+				graphics.item(input, 0, 0);
+				pose.popMatrix();
+			}
+			status.draw(graphics, statusX + prefix - (tool ? 2 : 0), statusY - (tool ? 5 : 0), tint, motion.status, pixel ? 1 : orbit && !flanked ? 0 : -1);
 		}
 		if (info != null) {
 			timer.draw(graphics, detailX, detailY, detailInk);
@@ -168,12 +179,21 @@ final class FocusReadout {
 	}
 
 	private static Line fit(String text, Style style, int limit) {
+		return fit(Component.literal(text), style, limit);
+	}
+
+	private static Line fit(Component text, Style style, int limit) {
 		var font = Minecraft.getInstance().font;
-		var content = Component.literal(text).setStyle(style);
+		Component content = style == Style.EMPTY ? text : Component.empty().setStyle(style).append(text);
 		int width = font.width(content);
 		if (width > limit) {
-			String prefix = font.substrByWidth(content, limit - font.width("…")).getString();
-			content = Component.literal(prefix + "…").setStyle(style);
+			var prefix = font.substrByWidth(content, limit - font.width("…"));
+			var clipped = Component.empty();
+			prefix.visit((run, part) -> {
+				clipped.append(Component.literal(part).setStyle(run));
+				return java.util.Optional.empty();
+			}, Style.EMPTY);
+			content = clipped.append("…");
 			width = font.width(content);
 		}
 		return new Line(content, width);

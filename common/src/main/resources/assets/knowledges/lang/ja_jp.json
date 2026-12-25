@@ -1,0 +1,14 @@
+{
+  "key.knowledges.cycle_reticle": "照準のスタイルを切り替える",
+  "options.knowledges.narrow_letters": "細幅の英字",
+  "options.knowledges.narrow_digits": "細幅の数字",
+  "reticle.knowledges.orbit": "オービット",
+  "reticle.knowledges.optic": "オプティック",
+  "reticle.knowledges.pixel": "ピクセル",
+  "knowledges.ready": "収穫可能",
+  "knowledges.lit": "燃焼中",
+  "knowledges.idle": "停止中",
+  "knowledges.wrong_tool": "不適切な道具",
+  "knowledges.unbreakable": "破壊不可",
+  "knowledges.seconds": "%s 秒"
+}

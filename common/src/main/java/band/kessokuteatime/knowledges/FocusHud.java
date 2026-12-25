@@ -36,6 +36,7 @@ public final class FocusHud {
 	private float fraction;
 	private @Nullable BlockPos lastMined;
 	private boolean living;
+	private int stages;
 
 	public void draw(GuiGraphicsExtractor graphics) {
 		Minecraft client = Minecraft.getInstance();
@@ -44,6 +45,7 @@ public final class FocusHud {
 		var mining = (MiningState) client.gameMode;
 		boolean inspect = client.options.keyShift.isDown();
 		if (inspect && !client.player.isSpectator()) drawArmor(graphics, client.player);
+		stages = 0;
 		HitResult hit = client.hitResult;
 		if (hit instanceof EntityHitResult entityHit && entityHit.getEntity().isAlive()) {
 			var entity = entityHit.getEntity();
@@ -66,7 +68,7 @@ public final class FocusHud {
 					if (entity instanceof LivingEntity mob) armor = mob.getArmorValue();
 				}
 				readout.draw(graphics, motion, entity.getName(), value, 0xFFBABA,
-						Icon.HEART, detail, Icon.NONE, armor, null);
+						Icon.HEART, detail, Icon.NONE, armor, null, ItemStack.EMPTY);
 			}
 		} else {
 			if ((inspect || hit == null || hit.getType() == HitResult.Type.MISS) && !client.gameMode.isDestroying()) {
@@ -87,7 +89,7 @@ public final class FocusHud {
 					fraction = fluid.getAmount() / 8.0F;
 					if (motion.label() > 0) {
 						readout.draw(graphics, motion, fluid.createLegacyBlock().getBlock().getName(),
-								null, color, Icon.NONE, null, Icon.NONE, 0, coordinates(client, pos));
+								null, color, Icon.NONE, null, Icon.NONE, 0, coordinates(client, pos), ItemStack.EMPTY);
 					}
 				} else {
 					block(graphics, client, state, pos, now, progress, inspect, mining.knowledges$lastBreak());
@@ -113,7 +115,7 @@ public final class FocusHud {
 		var bounds = new ScreenRectangle(x - 25, y - 19, 50, 38).transformMaxBounds(pose);
 		((GraphicsAccess) graphics).knowledges$state().addGuiElement(new FocusRing(
 				pose, x, y, motion.radius(), color, motion.finishing() ? 1 : Math.clamp(fraction, 0F, 1F),
-				motion.closure(), motion.opacity(), living, cooldown, ReticleStyle.current(), bounds));
+				motion.closure(), motion.opacity(), living ? motion.damageTrail(fraction) : 0, stages, living, cooldown, ReticleStyle.current(), bounds));
 	}
 
 	private void block(GuiGraphicsExtractor graphics, Minecraft client, BlockState state, BlockPos pos,
@@ -129,6 +131,7 @@ public final class FocusHud {
 			lastMined = pos;
 			fraction = progress;
 		} else if (block instanceof CropBlock crop) {
+			if (crop.getMaxAge() <= 10) stages = crop.getMaxAge();
 			fraction = (float) crop.getAge(state) / crop.getMaxAge();
 			color = crop.isMaxAge(state) ? 0xFFDB70 : BLOCK;
 		} else if (lit) {
@@ -171,7 +174,10 @@ public final class FocusHud {
 				}
 			}
 		}
-		readout.draw(graphics, motion, block.getName(), value, color, tool, detail, timer, 0, coordinates(client, pos));
+		var name = state.hasBlockEntity() && client.level.getBlockEntity(pos) instanceof net.minecraft.world.Nameable named
+				&& named.hasCustomName() ? named.getName() : block.getName();
+		readout.draw(graphics, motion, name, value, color, tool, detail, timer, 0, coordinates(client, pos),
+				cooking && motion.details() > 0 ? timers.input() : ItemStack.EMPTY);
 	}
 
 	private static Icon requiredTool(BlockState state) {

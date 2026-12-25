@@ -3,6 +3,7 @@ package band.kessokuteatime.knowledges;
 import band.kessokuteatime.knowledges.mixin.FurnaceAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import org.jspecify.annotations.Nullable;
 
@@ -15,7 +16,7 @@ import static net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.
 
 /** Vanilla only sends timers to an open menu. Never read a server world on the HUD thread. */
 final class FurnaceFocus {
-	record Timers(float progress, int fuelTicks) {}
+	record Timers(float progress, int fuelTicks, ItemStack input) {}
 
 	private WeakReference<AbstractFurnaceBlockEntity> target = new WeakReference<>(null);
 	private @Nullable CompletableFuture<Timers> pending;
@@ -44,13 +45,13 @@ final class FurnaceFocus {
 			var dimension = level.dimension();
 			pending = server.submit(() -> {
 				var world = server.getLevel(dimension);
-				if (world == null || !world.hasChunkAt(pos) || !(world.getBlockEntity(pos) instanceof FurnaceAccess access)) {
+				if (world == null || !world.hasChunkAt(pos) || !(world.getBlockEntity(pos) instanceof AbstractFurnaceBlockEntity source)) {
 					return null;
 				}
-				var data = access.knowledges$timers();
+				var data = ((FurnaceAccess) source).knowledges$timers();
 				int total = data.get(DATA_COOKING_TOTAL_TIME);
 				float fraction = total > 0 ? (float) data.get(DATA_COOKING_PROGRESS) / total : 0;
-				return new Timers(fraction, data.get(DATA_LIT_TIME));
+				return new Timers(fraction, data.get(DATA_LIT_TIME), source.getItem(0).copyWithCount(1));
 			});
 		}
 		return sample;
