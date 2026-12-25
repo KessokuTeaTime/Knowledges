@@ -1,28 +1,28 @@
 modLoader = "javafml"
 loaderVersion = "${javaFmlVersionRange}"
 license = "GPL-3.0-only"
-issueTrackerURL = "https://github.com/KessokuTeaTime/Knowledges/issues"
+issueTrackerURL = "https://github.com/KessokuTeaTime/Aperture-HUD/issues"
 
 [[mods]]
-modId = "knowledges"
+modId = "aperture_hud"
 version = "${version}"
 displayName = "${displayName}"
 displayURL = "https://modrinth.com/mod/knowledges"
-logoFile = "assets/knowledges/icon.png"
+logoFile = "assets/aperture_hud/icon.png"
 authors = "Kessoku Tea Time, KrLite"
 description = "Inspect blocks and entities around the crosshair."
 
-[features.knowledges]
+[features.aperture_hud]
 javaVersion = "[${javaVersion},)"
 
-[[dependencies.knowledges]]
+[[dependencies.aperture_hud]]
 modId = "neoforge"
 type = "required"
 versionRange = "${neoforgeVersionRange}"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies.knowledges]]
+[[dependencies.aperture_hud]]
 modId = "minecraft"
 type = "required"
 versionRange = "${neoforgeMinecraftVersionRange}"
@@ -30,4 +30,4 @@ ordering = "NONE"
 side = "CLIENT"
 
 [[mixins]]
-config = "knowledges.mixins.json"
+config = "aperture_hud.mixins.json"

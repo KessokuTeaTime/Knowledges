@@ -1,0 +1,10 @@
+{
+  "options.aperture_hud.narrow_letters": "細幅の英字",
+  "options.aperture_hud.narrow_digits": "細幅の数字",
+  "aperture_hud.ready": "収穫可能",
+  "aperture_hud.lit": "燃焼中",
+  "aperture_hud.idle": "停止中",
+  "aperture_hud.wrong_tool": "不適切な道具",
+  "aperture_hud.unbreakable": "破壊不可",
+  "aperture_hud.seconds": "%s 秒"
+}

@@ -1,0 +1,10 @@
+{
+  "options.aperture_hud.narrow_letters": "窄体字母",
+  "options.aperture_hud.narrow_digits": "窄体数字",
+  "aperture_hud.ready": "已成熟",
+  "aperture_hud.lit": "燃烧中",
+  "aperture_hud.idle": "空闲",
+  "aperture_hud.wrong_tool": "工具不匹配",
+  "aperture_hud.unbreakable": "无法破坏",
+  "aperture_hud.seconds": "%s 秒"
+}

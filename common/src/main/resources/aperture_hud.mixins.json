@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "band.kessokuteatime.aperture.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["HudMixin", "GuiRendererMixin", "GraphicsAccess", "MiningAccess", "FurnaceAccess"],
+  "injectors": { "defaultRequire": 1 }
+}

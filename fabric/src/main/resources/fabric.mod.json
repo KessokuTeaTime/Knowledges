@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "knowledges",
+  "id": "aperture_hud",
   "version": "${version}",
   "name": "${displayName}",
   "description": "Inspect blocks and entities around the crosshair.",
@@ -10,19 +10,19 @@
   ],
   "contact": {
     "homepage": "https://modrinth.com/mod/knowledges",
-    "sources": "https://github.com/KessokuTeaTime/Knowledges",
-    "issues": "https://github.com/KessokuTeaTime/Knowledges/issues"
+    "sources": "https://github.com/KessokuTeaTime/Aperture-HUD",
+    "issues": "https://github.com/KessokuTeaTime/Aperture-HUD/issues"
   },
   "license": "GPL-3.0-only",
-  "icon": "assets/knowledges/icon.png",
+  "icon": "assets/aperture_hud/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["band.kessokuteatime.knowledges.fabric.KnowledgesClient"],
-    "jade": ["band.kessokuteatime.knowledges.JadePlugin"],
-    "modmenu": ["band.kessokuteatime.knowledges.fabric.KnowledgesModMenuIntegration"]
+    "client": ["band.kessokuteatime.aperture.fabric.ApertureClient"],
+    "jade": ["band.kessokuteatime.aperture.JadePlugin"],
+    "modmenu": ["band.kessokuteatime.aperture.fabric.ApertureModMenuIntegration"]
   },
   "mixins": [
-    "knowledges.mixins.json"
+    "aperture_hud.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=${fabricLoaderVersion}",

@@ -8,7 +8,7 @@ pluginManagement {
 	}
 }
 
-rootProject.name = "Knowledges"
+rootProject.name = "Aperture-HUD"
 
 include("common")
 include("fabric")

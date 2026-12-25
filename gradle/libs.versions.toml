@@ -1,6 +1,6 @@
 [versions]
 maven-group = "band.kessokuteatime"
-archives-name = "knowledges"
+archives-name = "aperture_hud"
 mod = "6.0.0-alpha.1"
 
 minecraft = "26.3"
@@ -25,7 +25,7 @@ neoforge-minecraft-range = "[26.3,26.4)"
 id-modrinth = "kdZNMv3G"
 id-curseforge = "998434"
 
-display-name = "Knowledges"
+display-name = "Aperture HUD"
 
 [libraries]
 minecraft = { group = "com.mojang", name = "minecraft", version.ref = "minecraft" }

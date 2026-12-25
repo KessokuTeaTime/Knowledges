@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "band.kessokuteatime.knowledges.mixin",
-  "compatibilityLevel": "JAVA_25",
-  "client": ["HudMixin", "GuiRendererMixin", "GraphicsAccess", "MiningAccess", "FurnaceAccess"],
-  "injectors": { "defaultRequire": 1 }
-}

@@ -1,0 +1,10 @@
+{
+  "options.aperture_hud.narrow_letters": "Narrow Letters",
+  "options.aperture_hud.narrow_digits": "Narrow Digits",
+  "aperture_hud.ready": "Ready",
+  "aperture_hud.lit": "Lit",
+  "aperture_hud.idle": "Idle",
+  "aperture_hud.wrong_tool": "Wrong tool",
+  "aperture_hud.unbreakable": "Unbreakable",
+  "aperture_hud.seconds": "%s s"
+}
