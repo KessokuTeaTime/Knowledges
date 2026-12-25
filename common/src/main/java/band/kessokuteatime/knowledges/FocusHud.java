@@ -28,6 +28,7 @@ public final class FocusHud {
 			EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD
 	};
 	private static final int BLOCK = 0xB3EB83;
+	static FocusContents.@Nullable Source contentsSource;
 	private final FocusReadout readout = new FocusReadout();
 	private final FocusMotion motion = new FocusMotion();
 	private final FurnaceFocus furnace = new FurnaceFocus();
@@ -48,6 +49,7 @@ public final class FocusHud {
 		HitResult hit = client.hitResult;
 		if (hit instanceof EntityHitResult entityHit && entityHit.getEntity().isAlive()) {
 			var entity = entityHit.getEntity();
+			if (contentsSource != null) contentsSource.read(graphics, hit);
 			lastMined = null;
 			living = entity instanceof LivingEntity;
 			color = living ? 0xFF777C : 0xFFFFFF;
@@ -95,7 +97,8 @@ public final class FocusHud {
 								null, null, Icon.NONE, null, Icon.NONE, 0, coordinates(client, pos), ItemStack.EMPTY);
 					}
 				} else {
-					block(graphics, client, state, pos, now, progress, inspect, mining.knowledges$lastBreak());
+					var contents = contentsSource == null ? null : contentsSource.read(graphics, block);
+					block(graphics, client, state, pos, now, progress, inspect, mining.knowledges$lastBreak(), contents);
 				}
 			} else {
 				lastMined = null;
@@ -128,12 +131,15 @@ public final class FocusHud {
 	}
 
 	private void block(GuiGraphicsExtractor graphics, Minecraft client, BlockState state, BlockPos pos,
-	                   long now, float progress, boolean inspect, long lastBreak) {
+	                   long now, float progress, boolean inspect, long lastBreak, @Nullable FocusContents contents) {
 		var block = state.getBlock();
 		boolean digging = progress > 0;
 		boolean lit = block instanceof AbstractFurnaceBlock && state.getValue(AbstractFurnaceBlock.LIT);
-		var timers = lit && !digging ? furnace.read(client, pos) : null;
-		boolean cooking = timers != null && timers.progress() > 0;
+		var timers = lit && !digging && (contents == null || motion.details() > 0 || inspect)
+				? furnace.read(client, pos) : null;
+		float cookingProgress = contents instanceof FocusContents.Smelting smelting ? smelting.progress()
+				: timers == null ? 0 : timers.progress();
+		boolean cooking = cookingProgress > 0;
 		motion.update(now, block, pos, digging || block instanceof CropBlock || cooking, digging, inspect, lastBreak);
 		color = BLOCK;
 		if (digging) {
@@ -143,8 +149,8 @@ public final class FocusHud {
 			if (crop.getMaxAge() <= 10) stages = crop.getMaxAge();
 			fraction = (float) crop.getAge(state) / crop.getMaxAge();
 			color = crop.isMaxAge(state) ? 0xFFDB70 : BLOCK;
-		} else if (lit) {
-			fraction = cooking ? timers.progress() : 0;
+		} else if (lit || cooking) {
+			fraction = cookingProgress;
 			color = 0xFFAD60;
 		} else if (!pos.equals(lastMined) || motion.closure() == 0) {
 			lastMined = null;
@@ -185,8 +191,12 @@ public final class FocusHud {
 		}
 		var name = state.hasBlockEntity() && client.level.getBlockEntity(pos) instanceof net.minecraft.world.Nameable named
 				&& named.hasCustomName() ? named.getName() : block.getName();
-		readout.draw(graphics, motion, name, value, null, tool, detail, timer, 0, coordinates(client, pos),
-				cooking && motion.details() > 0 ? timers.input() : ItemStack.EMPTY);
+		var coordinates = coordinates(client, pos);
+		readout.draw(graphics, motion, name, value, null, tool, detail, timer, 0, coordinates,
+				contents == null && timers != null && cooking && motion.details() > 0 ? timers.input() : ItemStack.EMPTY);
+		if (!digging && contents != null && motion.details() > 0) {
+			readout.drawContents(graphics, contents, motion.details(), coordinates != null);
+		}
 	}
 
 	private static Icon requiredTool(BlockState state) {

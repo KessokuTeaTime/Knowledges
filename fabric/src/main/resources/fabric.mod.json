@@ -18,6 +18,7 @@
   "environment": "client",
   "entrypoints": {
     "client": ["band.kessokuteatime.knowledges.fabric.KnowledgesClient"],
+    "jade": ["band.kessokuteatime.knowledges.JadePlugin"],
     "modmenu": ["band.kessokuteatime.knowledges.fabric.KnowledgesModMenuIntegration"]
   },
   "mixins": [

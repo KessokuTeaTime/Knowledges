@@ -167,6 +167,44 @@ final class FocusReadout {
 		if (position != null) position.draw(graphics, titleX, coordY, detailInk, motion.positionText, 1);
 	}
 
+	void drawContents(GuiGraphicsExtractor graphics, FocusContents contents, float reveal, boolean coordinates) {
+		int x = (graphics.guiWidth() - 1) / 2 + 23;
+		int y = (graphics.guiHeight() - 1) / 2 + (coordinates ? 30 : 18) + Math.round(2 * (1 - reveal));
+		var font = Minecraft.getInstance().font;
+		if (contents instanceof FocusContents.Smelting furnace) {
+			if (!furnace.input().isEmpty()) {
+				stack(graphics, furnace.input(), x, y);
+				x += 20;
+			}
+			if (!furnace.fuel().isEmpty()) {
+				stack(graphics, furnace.fuel(), x, y);
+				x += 20;
+			}
+			if (!furnace.output().isEmpty()) {
+				graphics.text(font, "→", x, y + 4, 0xFFFFFFFF);
+				stack(graphics, furnace.output(), x + 14, y);
+			}
+		} else if (contents instanceof FocusContents.Storage storage) {
+			int columns = Math.clamp((graphics.guiWidth() - x) / 20, 1, 6);
+			int capacity = columns * Math.max(1, (graphics.guiHeight() - y - 28) / 20);
+			var items = storage.items();
+			for (int i = 0; i < items.size(); i++) {
+				int left = x + i % columns * 20;
+				int top = y + i / columns * 20;
+				if (i == capacity - 1 && items.size() > capacity) {
+					graphics.text(font, "+" + (items.size() - i), left, top + 4, 0xFFFFFFFF);
+					break;
+				}
+				stack(graphics, items.get(i), left, top);
+			}
+		}
+	}
+
+	private static void stack(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
+		graphics.item(stack, x, y);
+		graphics.itemDecorations(Minecraft.getInstance().font, stack, x, y);
+	}
+
 	private static void guide(GuiGraphicsExtractor graphics, int x, int y, int side, int width, float progress, int ink) {
 		int length = Math.round((Math.min(width, 48) + 6) * progress);
 		for (int i = 0; i < Math.min(5, length); i++) {

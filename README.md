@@ -6,7 +6,8 @@ Knowledges shows block and entity information around the crosshair. This branch 
 
 - Hold your aim to see health, crop growth or furnace status. Keep looking for distance and armor, estimated mining time with your current tool (clock) or remaining burn time (flame).
 - A pickaxe with a plus sign shows the minimum tier needed for drops.
-- In singleplayer, lit furnaces show cooking progress and remaining burn time. On servers, only the flame state is available.
+- In singleplayer, lit furnaces show cooking progress and remaining burn time. Without server data, only the flame state is available.
+- Optional: install [Jade](https://modrinth.com/mod/jade) on the client and server for furnace progress, input, fuel, output and container previews. Hold your aim or sneak to see items. Pinned tooltips and unsupported plugin details stay in Jade.
 - Enable advanced tooltips (F3 + H) to show block coordinates unless the server hides them.
 - Hold the sneak key to skip the delay, inspect fluids and show armor durability.
 - Adaptive scans during the normal hover delay. Corners frame blocks, rings measure health, growth and mining, and side gauges track furnaces and fluids. Sneak to skip the scan.

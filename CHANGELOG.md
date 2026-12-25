@@ -7,5 +7,6 @@
 - Show attack cooldown as arcs when aiming at empty space.
 - Narrow Digits is on by default. Toggle Narrow Letters and Narrow Digits independently in the Knowledges settings.
 - Show crop stages, recent damage and the item being smelted in singleplayer.
+- With Jade, show furnace slots and container contents at the crosshair.
 - Keep custom name colors when shortening long names.
 - Show mining time and respect advanced tooltips for coordinates.

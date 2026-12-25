@@ -6,8 +6,16 @@ architectury {
 	}
 }
 
+repositories {
+	exclusiveContent {
+		forRepository { maven("https://api.modrinth.com/maven") }
+		filter { includeModule("maven.modrinth", "jade") }
+	}
+}
+
 dependencies {
 	add("implementation", libs.fabric.loader)
+	add("compileOnly", libs.jade)
 }
 
 publishing {
