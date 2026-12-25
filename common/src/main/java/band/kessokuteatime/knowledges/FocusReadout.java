@@ -120,6 +120,12 @@ final class FocusReadout {
 			statusY = y - (largeHealth ? 17 : 12);
 			titleX = x + 20;
 			titleY = y + 3;
+			float opacity = motion.guideOpacity();
+			if (opacity > 0) {
+				int guide = ARGB.color(0.58F * opacity, 0xFFFFFF);
+				guide(graphics, x, y, -1, statusWidth, label, guide);
+				guide(graphics, x, y, 1, title.width, label, guide);
+			}
 		}
 		boolean inlineTool = pixel && tool && statusWidth + 6 + infoWidth <= limit;
 		int detailX = titleX;
@@ -200,6 +206,20 @@ final class FocusReadout {
 			}
 		}
 		if (position != null) position.draw(graphics, coordX, coordY, detailInk, motion.positionText, orbit ? 0 : 1);
+	}
+
+	private static void guide(GuiGraphicsExtractor graphics, int x, int y, int side, int width, float progress, int ink) {
+		int length = Math.round((Math.min(width, 48) + 6) * progress);
+		for (int i = 0; i < Math.min(5, length); i++) {
+			int px = x + side * (14 + i);
+			int py = y + side * (side < 0 ? 7 - i : 8 + i);
+			graphics.fill(px, py, px + 1, py + 1, ink);
+		}
+		if (length > 5) {
+			int lineY = y + (side < 0 ? -2 : 13);
+			int end = x + side * (14 + length);
+			graphics.fill(x + side * 19, lineY, end, lineY + 1, ink);
+		}
 	}
 
 	private static int width(@Nullable Line line) {

@@ -206,6 +206,12 @@ final class FocusMotion {
 	float label() { return smooth(label); }
 	float details() { return smooth(details); }
 
+	float guideOpacity() {
+		if (scanned || handoff) return 0;
+		// Clear the underline before the secondary row occupies its space.
+		return label() * smooth(Math.clamp((DETAILS_MS - (lastFrame - acquired)) / 180F, 0F, 1F));
+	}
+
 	float radius() {
 		float t = finished < 0 ? 1 : Math.min(1, (lastFrame - finished) / 200F);
 		return 15 - 3 * opacity() + closure() + 8 * t * (1 - t);
