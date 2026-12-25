@@ -36,15 +36,10 @@ void main() {
     vec2 uv = 0.5 + (gl_FragCoord.xy - ScreenSize * 0.5) / size;
     vec3 backdrop = texture(Sampler1, uv).rgb;
     float light = dot(backdrop, luma);
-    // Keep high-contrast silhouettes pixel accurate; stabilize only ambiguous midtones.
-    if (light > 0.31 && light < 0.63) {
-        vec2 d = vec2(5.0, 3.0) / size;
-        vec3 nearby = texture(Sampler1, uv + d).rgb + texture(Sampler1, uv - d).rgb
-                    + texture(Sampler1, uv + vec2(d.x, -d.y)).rgb + texture(Sampler1, uv - vec2(d.x, -d.y)).rgb;
-        light = 0.25 * light + 0.1875 * dot(nearby, luma);
-    }
+    // Lift the inverted midtones without washing out dark strokes on snow.
+    float bright = smoothstep(0.52, 0.64, light);
+    vec3 ink = mix(1.0 - backdrop, vec3(1.0), 0.76) * (1.0 - 0.82 * bright);
     bool accent = any(lessThan(vertexColor.rgb, vec3(0.995)));
-    vec3 ink = vec3(light > 0.49 ? 0.0 : 1.0);
     if (accent) {
         ink = vertexColor.rgb;
         // Preserve the status hue; only nudge it when the background is similar.
@@ -53,7 +48,7 @@ void main() {
         ink = clamp(ink + direction * proximity * vec3(0.04, 0.14, 0.06), 0.0, 1.0);
     }
     if (feather != 0) {
-        ink = accent ? vec3(0.0) : 1.0 - ink;
+        ink = vec3(!accent && dot(ink, luma) < 0.5 ? 1.0 : 0.0);
         coverage *= feather == 1 ? 0.14 : 0.055;
     }
     fragColor = vec4(ink, coverage * vertexColor.a) * ColorModulator;
