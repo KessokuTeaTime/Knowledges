@@ -17,6 +17,7 @@ val shadowCommon by configurations.creating
 
 repositories {
 	maven("https://maven.fabricmc.net/")
+	maven("https://maven.terraformersmc.com/releases/")
 }
 
 configurations.named("compileClasspath") {
@@ -32,6 +33,7 @@ configurations.named("developmentFabric") {
 dependencies {
 	add("implementation", libs.fabric.loader)
 	add("implementation", libs.fabric.api)
+	add("compileOnly", libs.modmenu)
 	common(project(path = ":common")) {
 		isTransitive = false
 	}

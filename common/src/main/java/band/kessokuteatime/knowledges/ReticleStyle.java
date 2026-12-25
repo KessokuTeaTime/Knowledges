@@ -25,6 +25,7 @@ public enum ReticleStyle {
 
 	public static void load(Path configDirectory) {
 		file = configDirectory.resolve("knowledges/reticle.txt");
+		HudFont.load(file.getParent());
 		if (Files.exists(file)) {
 			try {
 				current = valueOf(Files.readString(file).strip().toUpperCase(Locale.ROOT));

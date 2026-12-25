@@ -1,15 +1,90 @@
 package band.kessokuteatime.knowledges;
 
+import net.minecraft.core.BlockPos;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /** Sampled on the HUD thread. Direction changes keep the current radius and opacity. */
 final class FocusMotion {
-	private static final int DWELL_MS = 240;
+	private static final int DWELL_MS = 320;
+	private static final int DETAILS_MS = 900;
 	private static final int FINISH_MS = 100;
 
 	private @Nullable Object target;
+	private @Nullable BlockPos position;
+	final Reveal title = new Reveal(), status = new Reveal(), info = new Reveal(), defense = new Reveal(), positionText = new Reveal();
+	private boolean immediate;
+	private long switchedAt;
+	private boolean handoff;
+	private boolean placed;
+	private boolean wasFlanked;
+	private long movedAt;
+	private int fromX, fromY, rowX, rowY;
+
+	void moveRow(int x, int y, boolean flanked) {
+		if (!placed || immediate) {
+			movedAt = -1;
+		} else if (flanked != wasFlanked) {
+			fromX = rowX;
+			fromY = rowY;
+			movedAt = lastFrame;
+		}
+		placed = true;
+		wasFlanked = flanked;
+		float t = movedAt < 0 ? 1 : smooth(Math.min(1F, (lastFrame - movedAt) / 180F));
+		// Follow the outside of the reticle: clear the lower edge before moving inward.
+		float early = t * (2 - t), late = t * t;
+		rowX = x + Math.round((fromX - x) * (1 - (flanked ? early : late)));
+		rowY = y + Math.round((fromY - y) * (1 - (flanked ? late : early)));
+	}
+
+	int rowX() { return rowX; }
+	int rowY() { return rowY; }
+	float leaving() { return handoff ? 1 - smooth(Math.min(1F, (lastFrame - switchedAt) / 100F)) : 0; }
+
+	final class Reveal {
+		private int targetWidth;
+		private float start;
+		private long changed;
+		private @Nullable String currentText;
+		private @Nullable String previous;
+		private long rolledAt;
+
+		@Nullable String previous(String text) {
+			if (!text.equals(currentText)) {
+				// A rapidly changing distance must not keep the digits permanently in transit.
+				previous = previous == null || lastFrame - rolledAt >= 120 ? currentText : null;
+				currentText = text;
+				rolledAt = lastFrame;
+			}
+			if (immediate || lastFrame - rolledAt >= 120) previous = null;
+			return previous;
+		}
+
+		int roll() { return Math.round(9 * smooth((lastFrame - rolledAt) / 120F)); }
+
+		private float current() {
+			float t = Math.min(1, (lastFrame - changed) / 160F);
+			return start + (targetWidth - start) * smooth(t);
+		}
+
+		int width(int next) {
+			if (next == 0) currentText = previous = null;
+			if (immediate || next == 0) {
+				start = targetWidth = next;
+			} else if (targetWidth != next) {
+				start = current();
+				targetWidth = next;
+				changed = lastFrame;
+			}
+			return Math.round(current());
+		}
+	}
+
 	private long lastFrame = -1;
 	private long acquired;
+	private int dwell;
 	private long finished = -1;
 	private boolean mining;
 	private boolean metered;
@@ -18,7 +93,8 @@ final class FocusMotion {
 	private float label;
 	private float details;
 
-	void update(long now, @Nullable Object next, boolean hasMeter, boolean digging, boolean inspect, long lastBreak) {
+	void update(long now, @Nullable Object next, @Nullable BlockPos pos, boolean hasMeter,
+	            boolean digging, boolean inspect, long lastBreak) {
 		long elapsed = now - lastFrame;
 		if (lastFrame < 0 || elapsed < 0 || elapsed > 500) {
 			target = null;
@@ -29,11 +105,23 @@ final class FocusMotion {
 		}
 		if (mining && lastBreak >= lastFrame && lastBreak <= now && lastBreak >= 0) finished = lastBreak;
 		lastFrame = now;
-		if (next != target) {
-			// Don't let a previous target lend its dwell time or text to a different one.
+		immediate = inspect;
+		if (inspect) handoff = false;
+		if (!Objects.equals(next, target) || !Objects.equals(pos, position)) {
+			// Only a settled target can shorten the next dwell. A sweep never chains handoffs.
+			handoff = !inspect && label >= 0.99F && next != null && target != null;
+			switchedAt = now;
+			dwell = handoff ? 150 : DWELL_MS;
+			placed = false;
 			acquired = now;
+			title.width(0);
+			status.width(0);
+			info.width(0);
+			defense.width(0);
+			positionText.width(0);
 			label = details = 0;
 			target = next;
+			position = pos;
 		}
 		mining = digging;
 		if (next != null) metered = hasMeter;
@@ -42,11 +130,20 @@ final class FocusMotion {
 		focus = approach(focus, next != null || finishing, elapsed / 125F);
 		closure = approach(closure, metered || finishing, elapsed / 115F);
 		if (next == null) return;
-		boolean immediate = inspect || digging;
-		long dwell = now - acquired - DWELL_MS;
-		float fade = (immediate || label > 0 ? elapsed : Math.min(elapsed, Math.max(0, dwell))) / 100F;
-		label = approach(label, immediate || dwell >= 0, fade);
-		details = approach(details, inspect, elapsed / 100F);
+		if (inspect) {
+			focus = label = details = 1;
+			closure = hasMeter ? 1 : 0;
+			return;
+		}
+		long age = now - acquired;
+		label = reveal(label, age - dwell, elapsed, 140);
+		details = reveal(details, age - DETAILS_MS, elapsed, 240);
+	}
+
+	private static float reveal(float value, long sinceStart, long elapsed, int duration) {
+		// Releasing a short manual inspection returns to the natural dwell stage.
+		return sinceStart < 0 ? Math.max(0, value - elapsed / 100F)
+				: Math.max(value, Math.min(1, (float) sinceStart / duration));
 	}
 
 	private static float approach(float value, boolean increasing, float step) {

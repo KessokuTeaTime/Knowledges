@@ -14,6 +14,7 @@ modpublisher = "2.2.1"
 
 fabric-loader = "0.20.1"
 fabric-api = "0.170.0+26.3"
+modmenu = "21.0.3"
 fabric-minecraft-range = "~26.3"
 javafml = "12"
 neoforge = "26.3.0.76"
@@ -29,6 +30,7 @@ display-name = "Knowledges"
 minecraft = { group = "com.mojang", name = "minecraft", version.ref = "minecraft" }
 fabric-loader = { group = "net.fabricmc", name = "fabric-loader", version.ref = "fabric-loader" }
 fabric-api = { group = "net.fabricmc.fabric-api", name = "fabric-api", version.ref = "fabric-api" }
+modmenu = { group = "com.terraformersmc", name = "modmenu", version.ref = "modmenu" }
 neoforge = { group = "net.neoforged", name = "neoforge", version.ref = "neoforge" }
 
 [plugins]

@@ -4,10 +4,13 @@
 
 Knowledges shows block and entity information around the crosshair. This branch is a client-side preview for Minecraft 26.3 on Fabric and NeoForge. It does not require Equator.
 
-- Look at a block or entity to reveal its name. The reticle shows mining progress or health.
-- Sneak to inspect fluids, block coordinates or the distance to an entity. Server restrictions on coordinates still apply.
-- Equipped armor and durability appear at the bottom right.
-- Press **K** to cycle between Orbit, Optic and Pixel. Rebind it under Controls → Miscellaneous. Your choice is saved across sessions.
+- Hold your aim to see health, crop growth or furnace status. Keep looking for distance and armor, estimated mining time with your current tool (clock) or remaining burn time (flame).
+- A pickaxe with a plus sign shows the minimum tier needed for drops.
+- In singleplayer, lit furnaces show cooking progress and remaining burn time. On servers, only the flame state is available.
+- Enable advanced tooltips (F3 + H) to show block coordinates unless the server hides them.
+- Hold the sneak key to skip the delay, inspect fluids and show armor durability.
+- Press **K** to cycle between Orbit, Optic and Pixel. Rebind it under Controls → Miscellaneous.
+- Narrow Digits is on by default. Toggle Narrow Letters and Narrow Digits independently in the Knowledges settings.
 
 The [1.20.2 branch](https://github.com/KessokuTeaTime/Knowledges/tree/fabric/1.20.2) retains the previous configuration screen and extension API. They are not available in this preview.
 

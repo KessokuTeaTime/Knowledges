@@ -1,0 +1,227 @@
+package band.kessokuteatime.knowledges;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import org.jspecify.annotations.Nullable;
+
+final class FocusReadout {
+	private static final Identifier CONTAINER = Identifier.withDefaultNamespace("hud/heart/container");
+	private static final Style METRICS = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.parse("knowledges:metrics")));
+	private static final Style LETTERS = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.parse("knowledges:letters")));
+	private static final Style DIGITS = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.parse("knowledges:digits")));
+
+	enum Icon {
+		NONE(0, null), HEART(9, gui("hud/heart/full")), ARMOR(9, gui("hud/armor_full")),
+		FLAME(8, new SpriteId(TextureAtlas.LOCATION_PARTICLES, Identifier.withDefaultNamespace("flame"))),
+		CLOCK(10, Sheets.ITEMS_MAPPER.defaultNamespaceApply("clock_00")),
+		STONE_PICKAXE(16, Sheets.ITEMS_MAPPER.defaultNamespaceApply("stone_pickaxe")),
+		IRON_PICKAXE(16, Sheets.ITEMS_MAPPER.defaultNamespaceApply("iron_pickaxe")),
+		DIAMOND_PICKAXE(16, Sheets.ITEMS_MAPPER.defaultNamespaceApply("diamond_pickaxe"));
+
+		private final int size;
+		private final @Nullable SpriteId sprite;
+
+		Icon(int size, @Nullable SpriteId sprite) {
+			this.size = size;
+			this.sprite = sprite;
+		}
+
+		private static SpriteId gui(String path) {
+			return new SpriteId(Sheets.GUI_SHEET, Identifier.withDefaultNamespace(path));
+		}
+
+		boolean isTool() { return this == STONE_PICKAXE || this == IRON_PICKAXE || this == DIAMOND_PICKAXE; }
+
+		int advance() { return this == NONE ? 0 : size + 2; }
+
+		void draw(GuiGraphicsExtractor graphics, int x, int y, int tint) {
+			if (sprite == null) return;
+			int top = y + (8 - size) / 2;
+			if (this == HEART) graphics.blitSprite(RenderPipelines.GUI_TEXTURED, CONTAINER, x, top, size, size, tint);
+			// Resolve against the current atlas so a resource reload also updates the HUD.
+			var texture = graphics.getSprite(sprite);
+			if (this == HEART || isTool()) {
+				graphics.blitSprite(this == HEART ? RenderPipelines.GUI_TEXTURED : HudInk.TOOL, texture, x, top, size, size, tint);
+			} else {
+				HudInk.icon(graphics, texture, x, top, size, tint);
+			}
+		}
+	}
+
+	private @Nullable Line lastTitle;
+	private int lastX, lastY, lastDirection;
+
+	void retract(GuiGraphicsExtractor graphics, FocusMotion motion) {
+		float amount = motion.leaving();
+		if (lastTitle != null && amount > 0) {
+			lastTitle.paint(graphics, lastX, lastY, ARGB.color(amount, 0xFFFFFF),
+					Math.round(lastTitle.width * amount), lastDirection);
+		} else if (motion.label() == 0) {
+			lastTitle = null;
+		}
+	}
+
+	void draw(GuiGraphicsExtractor graphics, FocusMotion motion, Component name,
+	                 @Nullable String value, int accent, Icon badge, @Nullable String detail,
+	                 Icon timer, int armor, @Nullable String coordinates) {
+		int x = (graphics.guiWidth() - 1) / 2;
+		int y = (graphics.guiHeight() - 1) / 2;
+		float label = motion.label();
+		float reveal = motion.details();
+		var style = ReticleStyle.current();
+		boolean pixel = style == ReticleStyle.PIXEL;
+		boolean orbit = style == ReticleStyle.ORBIT;
+		if (!pixel && badge == Icon.HEART) badge = Icon.NONE;
+		boolean tool = badge.isTool();
+		boolean flanked = orbit && tool;
+		var metrics = HudFont.LETTERS.get()
+				? (HudFont.DIGITS.get() ? METRICS : LETTERS)
+				: (HudFont.DIGITS.get() ? DIGITS : Style.EMPTY);
+		int limit = Math.min(180, orbit && !flanked ? graphics.guiWidth() - 16 : x - 31);
+		var title = fit(name.getString(), metrics, limit);
+		var status = value == null ? null : fit(value, metrics, limit - badge.advance());
+		var defense = armor > 0 ? fit(Integer.toString(armor), metrics, limit) : null;
+		int extra = defense == null ? 0 : 6 + Icon.ARMOR.advance() + defense.width;
+		var info = detail == null ? null : fit(detail, metrics, limit - timer.advance() - extra);
+		var position = coordinates == null ? null : fit(coordinates, metrics, limit);
+		int statusWidth = width(status) + badge.advance();
+		int infoWidth = width(info) + timer.advance() + extra;
+		int ink = ARGB.color(label, 0xFFFFFF);
+		int tint = ARGB.color(label, accent);
+		int detailInk = ARGB.color(reveal, 0xFFFFFF);
+		int shift = Math.round(2 * (1 - reveal));
+		int titleX = x + 23;
+		int titleY = y - 4 - (info == null ? 0 : Math.round(6 * reveal));
+		int statusX = x - 23 - statusWidth;
+		int statusY = y - 4;
+		int detailX = titleX;
+		int detailY = titleY + 12 - shift;
+		if (orbit) {
+			titleX = x - title.width / 2;
+			titleY = y - 26;
+			if (flanked) {
+				detailX = x + 23 - shift;
+				detailY = y - 4;
+			} else {
+				statusX = x - statusWidth / 2;
+				statusY = y + 20;
+				detailX = x - infoWidth / 2;
+				detailY = statusY + (status == null ? 0 : 12) - shift;
+			}
+		} else if (pixel) {
+			titleX = statusX = detailX = x + 21;
+			titleY = y - 14;
+			statusY = tool ? y + 3 : y - 3;
+			detailY = status == null ? y : statusY + (tool ? 16 : 12);
+		}
+		if (info != null) {
+			motion.moveRow(detailX, detailY, flanked);
+			detailX = motion.rowX();
+			detailY = motion.rowY();
+		}
+		int coordX = orbit ? x - width(position) / 2 : detailX;
+		int coordY = flanked ? y + 20 : detailY + (info == null ? 0 : 12);
+
+		if (status == null) motion.status.width(0);
+		if (info == null) motion.info.width(0);
+		if (defense == null) motion.defense.width(0);
+		if (position == null) motion.positionText.width(0);
+		lastTitle = title;
+		lastX = titleX;
+		lastY = titleY;
+		lastDirection = orbit ? 0 : 1;
+		title.paint(graphics, titleX, titleY, ink, motion.title.width(title.width), lastDirection);
+		if (status != null) {
+			badge.draw(graphics, statusX, statusY, ink);
+			status.draw(graphics, statusX + badge.advance() - (tool ? 2 : 0), statusY - (tool ? 5 : 0), tint, motion.status, pixel ? 1 : orbit && !flanked ? 0 : -1);
+		}
+		if (info != null) {
+			timer.draw(graphics, detailX, detailY, detailInk);
+			info.draw(graphics, detailX + timer.advance(), detailY, detailInk, motion.info, orbit && !flanked ? 0 : 1);
+			if (defense != null) {
+				int left = detailX + infoWidth - defense.width;
+				Icon.ARMOR.draw(graphics, left - Icon.ARMOR.advance(), detailY, detailInk);
+				defense.draw(graphics, left, detailY, detailInk, motion.defense, 1);
+			}
+		}
+		if (position != null) position.draw(graphics, coordX, coordY, detailInk, motion.positionText, orbit ? 0 : 1);
+	}
+
+	private static int width(@Nullable Line line) {
+		return line == null ? 0 : line.width;
+	}
+
+	private static Line fit(String text, Style style, int limit) {
+		var font = Minecraft.getInstance().font;
+		var content = Component.literal(text).setStyle(style);
+		int width = font.width(content);
+		if (width > limit) {
+			String prefix = font.substrByWidth(content, limit - font.width("…")).getString();
+			content = Component.literal(prefix + "…").setStyle(style);
+			width = font.width(content);
+		}
+		return new Line(content, width);
+	}
+
+	private record Line(Component text, int width) {
+		void draw(GuiGraphicsExtractor graphics, int x, int y, int tint, FocusMotion.Reveal reveal, int direction) {
+			int visible = reveal.width(width);
+			String current = text.getString();
+			String old = reveal.previous(current);
+			if (old != null && visible == width && canRoll(old, current)) {
+				roll(graphics, x, y, tint, old, current, reveal.roll());
+			} else {
+				paint(graphics, x, y, tint, visible, direction);
+			}
+		}
+
+		void paint(GuiGraphicsExtractor graphics, int x, int y, int tint, int visible, int direction) {
+			if (visible <= 0) return;
+			int left = x + (width - visible) * (1 - direction) / 2;
+			HudInk.text(graphics, text, x, y, tint, visible >= width ? null : new ScreenRectangle(left, y - 4, visible, 17));
+		}
+
+		private static boolean canRoll(String old, String current) {
+			// Preserve shaping for bidi text and use the width animation when columns change.
+			if (old.length() != current.length() || Minecraft.getInstance().font.isBidirectional()) return false;
+			for (int i = 0; i < current.length(); i++) {
+				char a = old.charAt(i), b = current.charAt(i);
+				if (a != b && (a < '0' || a > '9' || b < '0' || b > '9')) return false;
+			}
+			return true;
+		}
+
+		private void roll(GuiGraphicsExtractor graphics, int x, int y, int tint, String old, String current, int offset) {
+			var font = Minecraft.getInstance().font;
+			int start = 0;
+			while (start < current.length()) {
+				int end = start;
+				while (end < current.length() && current.charAt(end) == old.charAt(end)) end++;
+				boolean digit = end == start;
+				if (digit) end++;
+				var part = Component.literal(current.substring(start, end)).setStyle(text.getStyle());
+				int advance = font.width(part);
+				if (digit) {
+					var clip = new ScreenRectangle(x, y - 1, advance, 9);
+					var prior = Component.literal(old.substring(start, end)).setStyle(text.getStyle());
+					HudInk.text(graphics, prior, x, y - offset, tint, clip);
+					HudInk.text(graphics, part, x, y + 9 - offset, tint, clip);
+				} else {
+					HudInk.text(graphics, part, x, y, tint, null);
+				}
+				x += advance;
+				start = end;
+			}
+		}
+	}
+}

@@ -17,7 +17,8 @@
   "icon": "assets/knowledges/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["band.kessokuteatime.knowledges.fabric.KnowledgesClient"]
+    "client": ["band.kessokuteatime.knowledges.fabric.KnowledgesClient"],
+    "modmenu": ["band.kessokuteatime.knowledges.fabric.KnowledgesModMenuIntegration"]
   },
   "mixins": [
     "knowledges.mixins.json"

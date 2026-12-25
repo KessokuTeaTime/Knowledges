@@ -1,21 +1,23 @@
 package band.kessokuteatime.knowledges;
 
+import band.kessokuteatime.knowledges.FocusReadout.Icon;
 import band.kessokuteatime.knowledges.mixin.GraphicsAccess;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -26,10 +28,10 @@ public final class FocusHud {
 	private static final EquipmentSlot[] ARMOR = {
 			EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD
 	};
-	private static final Identifier HEART = Identifier.withDefaultNamespace("hud/heart/full");
-	private static final Identifier HEART_CONTAINER = Identifier.withDefaultNamespace("hud/heart/container");
 	private static final int BLOCK = 0xB3EB83;
+	private final FocusReadout readout = new FocusReadout();
 	private final FocusMotion motion = new FocusMotion();
+	private final FurnaceFocus furnace = new FurnaceFocus();
 	private int color;
 	private float fraction;
 	private @Nullable BlockPos lastMined;
@@ -38,31 +40,36 @@ public final class FocusHud {
 	public void draw(GuiGraphicsExtractor graphics) {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player == null || client.level == null || client.gameMode == null) return;
-		if (!client.player.isSpectator()) drawArmor(graphics, client.player);
-
 		long now = Util.getMillis();
 		var mining = (MiningState) client.gameMode;
-		boolean inspect = client.player.isShiftKeyDown();
+		boolean inspect = client.options.keyShift.isDown();
+		if (inspect && !client.player.isSpectator()) drawArmor(graphics, client.player);
 		HitResult hit = client.hitResult;
 		if (hit instanceof EntityHitResult entityHit && entityHit.getEntity().isAlive()) {
 			var entity = entityHit.getEntity();
 			lastMined = null;
 			living = entity instanceof LivingEntity;
 			color = living ? 0xFF777C : 0xFFFFFF;
-			motion.update(now, entity.getUUID(), living, false, inspect, mining.knowledges$lastBreak());
+			motion.update(now, entity.getUUID(), null, living, false, inspect, mining.knowledges$lastBreak());
+			fraction = 0;
+			String value = null;
 			if (entity instanceof LivingEntity mob) {
 				fraction = mob.getHealth() / Math.max(1, mob.getMaxHealth());
-				if (motion.label() > 0) drawHealth(graphics, mob);
-			} else {
-				fraction = 0;
+				if (motion.label() > 0) value = (int) Math.ceil(mob.getHealth()) + " / " + (int) Math.ceil(mob.getMaxHealth());
 			}
-			if (motion.label() > 0) drawName(graphics, entity.getName());
-			if (motion.details() > 0) {
-				long tenths = Math.round(client.player.getEyePosition().distanceTo(hit.getLocation()) * 10);
-				drawDetail(graphics, tenths / 10 + "." + tenths % 10 + " m", living ? 39 : 27);
+			if (motion.label() > 0) {
+				int armor = 0;
+				String detail = null;
+				if (motion.details() > 0) {
+					long tenths = Math.round(client.player.getEyePosition().distanceTo(hit.getLocation()) * 10);
+					detail = tenths / 10 + "." + tenths % 10 + " m";
+					if (entity instanceof LivingEntity mob) armor = mob.getArmorValue();
+				}
+				readout.draw(graphics, motion, entity.getName(), value, 0xFFBABA,
+						Icon.HEART, detail, Icon.NONE, armor, null);
 			}
 		} else {
-			if (inspect && !client.gameMode.isDestroying()) {
+			if ((inspect || hit == null || hit.getType() == HitResult.Type.MISS) && !client.gameMode.isDestroying()) {
 				var pick = client.player.pick(client.player.blockInteractionRange(), 1, true);
 				if (pick instanceof BlockHitResult fluidHit && pick.getType() == HitResult.Type.BLOCK) hit = pick;
 			}
@@ -73,32 +80,24 @@ public final class FocusHud {
 				float progress = client.gameMode.isDestroying() ? mining.knowledges$progress(pos) : 0;
 				boolean digging = progress > 0;
 				living = false;
-				if (inspect && !digging && !fluid.isEmpty()) {
-					motion.update(now, fluid.getType(), true, false, true, mining.knowledges$lastBreak());
+				if (!digging && !fluid.isEmpty() && (inspect || state.getBlock() == fluid.createLegacyBlock().getBlock())) {
+					motion.update(now, fluid.getType(), pos, true, false, inspect, mining.knowledges$lastBreak());
 					lastMined = null;
 					color = fluid.is(FluidTags.LAVA) ? 0xFFA453 : 0x6EC8FF;
 					fraction = fluid.getAmount() / 8.0F;
-					if (motion.label() > 0) drawName(graphics, fluid.createLegacyBlock().getBlock().getName());
-				} else {
-					motion.update(now, state.getBlock(), digging, digging, inspect, mining.knowledges$lastBreak());
-					if (digging) {
-						lastMined = pos;
-						fraction = progress;
-					} else if (!pos.equals(lastMined) || motion.closure() == 0) {
-						lastMined = null;
-						fraction = 0;
+					if (motion.label() > 0) {
+						readout.draw(graphics, motion, fluid.createLegacyBlock().getBlock().getName(),
+								null, color, Icon.NONE, null, Icon.NONE, 0, coordinates(client, pos));
 					}
-					color = BLOCK;
-					if (motion.label() > 0) drawName(graphics, state.getBlock().getName());
-				}
-				if (motion.details() > 0 && !client.player.isReducedDebugInfo()) {
-					drawDetail(graphics, pos.toShortString(), 19);
+				} else {
+					block(graphics, client, state, pos, now, progress, inspect, mining.knowledges$lastBreak());
 				}
 			} else {
 				lastMined = null;
-				motion.update(now, null, false, false, false, mining.knowledges$lastBreak());
+				motion.update(now, null, null, false, false, false, mining.knowledges$lastBreak());
 			}
 		}
+		readout.retract(graphics, motion);
 		if (motion.opacity() > 0) {
 			boolean cooldown = client.options.attackIndicator().get() == AttackIndicatorStatus.CROSSHAIR
 					&& client.player.getAttackStrengthScale(0) < 1;
@@ -107,44 +106,91 @@ public final class FocusHud {
 	}
 
 	private void drawRing(GuiGraphicsExtractor graphics, boolean cooldown) {
-		int x = graphics.guiWidth() / 2;
-		int y = graphics.guiHeight() / 2;
+		int x = (graphics.guiWidth() - 15) / 2 + 7;
+		int y = (graphics.guiHeight() - 15) / 2 + 7;
 		var pose = new Matrix3x2f(graphics.pose());
+		if (ReticleStyle.current() != ReticleStyle.PIXEL) pose.translate(0.5F, 0.5F);
 		var bounds = new ScreenRectangle(x - 25, y - 19, 50, 38).transformMaxBounds(pose);
 		((GraphicsAccess) graphics).knowledges$state().addGuiElement(new FocusRing(
 				pose, x, y, motion.radius(), color, motion.finishing() ? 1 : Math.clamp(fraction, 0F, 1F),
 				motion.closure(), motion.opacity(), living, cooldown, ReticleStyle.current(), bounds));
 	}
 
-	private void drawName(GuiGraphicsExtractor graphics, Component name) {
-		var font = Minecraft.getInstance().font;
-		int width = Math.min(180, graphics.guiWidth() - 16);
-		int x = graphics.guiWidth() / 2;
-		int y = graphics.guiHeight() / 2 - (ReticleStyle.current() == ReticleStyle.PIXEL ? 30 : 27);
-		int tint = ARGB.color(motion.label(), 0xFFFFFF);
-		if (font.width(name) <= width) {
-			graphics.centeredText(font, name, x, y, tint);
-		} else {
-			String clipped = font.plainSubstrByWidth(name.getString(), width - font.width("…"));
-			graphics.centeredText(font, clipped + "…", x, y, tint);
+	private void block(GuiGraphicsExtractor graphics, Minecraft client, BlockState state, BlockPos pos,
+	                   long now, float progress, boolean inspect, long lastBreak) {
+		var block = state.getBlock();
+		boolean digging = progress > 0;
+		boolean lit = block instanceof AbstractFurnaceBlock && state.getValue(AbstractFurnaceBlock.LIT);
+		var timers = lit && !digging ? furnace.read(client, pos) : null;
+		boolean cooking = timers != null && timers.progress() > 0;
+		motion.update(now, block, pos, digging || block instanceof CropBlock || cooking, digging, inspect, lastBreak);
+		color = BLOCK;
+		if (digging) {
+			lastMined = pos;
+			fraction = progress;
+		} else if (block instanceof CropBlock crop) {
+			fraction = (float) crop.getAge(state) / crop.getMaxAge();
+			color = crop.isMaxAge(state) ? 0xFFDB70 : BLOCK;
+		} else if (lit) {
+			fraction = cooking ? timers.progress() : 0;
+			color = 0xFFAD60;
+		} else if (!pos.equals(lastMined) || motion.closure() == 0) {
+			lastMined = null;
+			fraction = 0;
 		}
+		if (motion.label() == 0) return;
+
+		String value = null;
+		String detail = null;
+		Icon tool = Icon.NONE;
+		Icon timer = Icon.NONE;
+		if (!digging && block instanceof CropBlock crop) {
+			value = crop.isMaxAge(state) ? I18n.get("knowledges.ready") : percent(fraction);
+		} else if (!digging && block instanceof AbstractFurnaceBlock) {
+			value = cooking ? percent(fraction) : I18n.get(lit ? "knowledges.lit" : "knowledges.idle");
+			if (motion.details() > 0 && timers != null && timers.fuelTicks() > 0) {
+				timer = Icon.FLAME;
+				detail = I18n.get("knowledges.seconds", Math.ceilDiv(timers.fuelTicks(), 20));
+			}
+		} else if (!client.player.isCreative() && !client.player.isSpectator()) {
+			if (state.getDestroySpeed(client.level, pos) < 0) {
+				value = I18n.get("knowledges.unbreakable");
+			} else {
+				if (!client.player.hasCorrectToolForDrops(state)) {
+					tool = requiredTool(state);
+					value = tool == Icon.NONE ? I18n.get("knowledges.wrong_tool") : "+";
+					color = 0xFFAD60;
+				}
+				if (motion.details() > 0) {
+					float speed = state.getDestroyProgress(client.player, client.level, pos);
+					if (speed > 0 && speed < 1) {
+						int tenths = (int) Math.ceil(0.5F / speed);
+						timer = Icon.CLOCK;
+						detail = I18n.get("knowledges.seconds", tenths / 10 + "." + tenths % 10);
+					}
+				}
+			}
+		}
+		readout.draw(graphics, motion, block.getName(), value, color, tool, detail, timer, 0, coordinates(client, pos));
 	}
 
-	private void drawHealth(GuiGraphicsExtractor graphics, LivingEntity mob) {
-		var font = Minecraft.getInstance().font;
-		String health = (int) Math.ceil(mob.getHealth()) + " / " + (int) Math.ceil(mob.getMaxHealth());
-		int left = (graphics.guiWidth() - font.width(health) - 12) / 2;
-		int y = graphics.guiHeight() / 2 + 26;
-		int tint = ARGB.color(motion.label(), 0xFFFFFF);
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_CONTAINER, left, y, 9, 9, tint);
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART, left, y, 9, 9, tint);
-		graphics.text(font, health, left + 12, y + 1, ARGB.color(motion.label(), 0xFFBABA));
+	private static Icon requiredTool(BlockState state) {
+		if (!state.is(BlockTags.MINEABLE_WITH_PICKAXE)) return Icon.NONE;
+		if (state.is(BlockTags.NEEDS_DIAMOND_TOOL)) return Icon.DIAMOND_PICKAXE;
+		if (state.is(BlockTags.NEEDS_IRON_TOOL)) return Icon.IRON_PICKAXE;
+		if (state.is(BlockTags.NEEDS_STONE_TOOL)) return Icon.STONE_PICKAXE;
+		return Icon.NONE;
 	}
 
-	private void drawDetail(GuiGraphicsExtractor graphics, String text, int offset) {
-		graphics.centeredText(Minecraft.getInstance().font, text, graphics.guiWidth() / 2,
-				graphics.guiHeight() / 2 + offset, ARGB.color(motion.details(), 0xD1DFE8));
+	private static String percent(float fraction) {
+		return Math.min(99, Math.round(100 * fraction)) + "%";
 	}
+
+	private @Nullable String coordinates(Minecraft client, BlockPos pos) {
+		return motion.details() > 0 && client.options.advancedItemTooltips && !client.player.isReducedDebugInfo()
+				? pos.toShortString() : null;
+	}
+
 	private static void drawArmor(GuiGraphicsExtractor graphics, Player player) {
 		int x = graphics.guiWidth() - 21;
 		int y = graphics.guiHeight() - 22;
